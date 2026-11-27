@@ -1,6 +1,5 @@
-import { keepPreviousData, skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import { getAddress } from 'ethers/lib/utils';
-import { useEffect } from 'react';
 
 import type { Web3 } from '@contexts/Web3Context';
 import { convertApiResponse } from '@helpers/functions';
@@ -16,7 +15,6 @@ import {
   RewardsTokenState,
   StateType,
   ChainInformation,
-  Transaction,
 } from '@types';
 
 type RewardsStateResponse = {
@@ -57,27 +55,21 @@ function areRewardsSupported(chainInformation: ChainInformation) {
   return chainInformation.extraPriceFeeds.rewards && Object.keys(chainInformation.extraPriceFeeds.rewards).length > 0;
 }
 
-export function useRewardsState(web3: Web3, transactions: Transaction[]): RewardsState {
-  const queryClient = useQueryClient();
+export const REWARDS_QUERY_KEY = 'rewards';
+
+export function useRewardsState(web3: Web3): RewardsState {
   const [marketsStateType, marketsState] = useMarkets();
 
   const markets = marketsStateType === StateType.Hydrated ? marketsState.markets : undefined;
   const account = web3.write.account;
 
   const { data, isError } = useQuery({
-    queryKey: ['rewards', account],
+    queryKey: [REWARDS_QUERY_KEY, account],
     queryFn: markets ? () => getState(getMarketsByNetwork(markets), account) : skipToken,
     // Without a wallet the rewards don't change, so only an account's rewards are polled
     refetchInterval: account ? REWARDS_API_REFRESH_INTERVAL : false,
     placeholderData: keepPreviousData,
   });
-
-  // Refresh once every pending transaction has settled
-  const hasPendingTransactions = transactions.length > 0;
-
-  useEffect(() => {
-    if (!hasPendingTransactions) queryClient.invalidateQueries({ queryKey: ['rewards'] });
-  }, [hasPendingTransactions]);
 
   if (data) {
     return data;

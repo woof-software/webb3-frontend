@@ -57,19 +57,10 @@ export function getTallyProfileForChain(chainId: number, address: string): strin
   return `${TALLY_URL}/profile/${address}?governanceId=eip155:${chainId}:${governor}`;
 }
 
-export function getTransactionHistoryEndpoint(
-  account: string,
-  cursor?: string,
-  limit?: number,
-  useTestnet?: boolean, // temporarily hardcode testnet markets to test transaction history
-): string {
-  const useTestnetSuffix = useTestnet
-    ? '&markets[]=11155111_0x2943ac1216979aD8dB76D9147F64E61adc126e96,11155111_0xAec1F48e02Cfb822Be958B68C7957156EB3F0b6e'
-    : '';
-
+export function getTransactionHistoryEndpoint(account: string, cursor?: string, limit?: number): string {
   return `${V3_API_URL}/account/${account}/transaction_history?${cursor ? `cursor=${cursor}&` : ''}limit=${
     limit || LIMIT
-  }${useTestnetSuffix}`;
+  }`;
 }
 
 export function getMarketRewardsStateEndpoint(includeTestnets = false): string {

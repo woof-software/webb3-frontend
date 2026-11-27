@@ -1,4 +1,4 @@
-import { useState, useRef, ReactNode, useEffect } from 'react';
+import { useState, useRef, ReactNode } from 'react';
 
 import { CHAINS } from '@constants/chains';
 import type { Web3 } from '@contexts/Web3Context';
@@ -7,7 +7,7 @@ import { filterMap } from '@helpers/functions';
 import { getBlockExplorerUrlForTransaction } from '@helpers/urls';
 import useCopyText from '@hooks/useCopyText';
 import useOnClickOutside from '@hooks/useOnClickOutside';
-import { RECENT_NUM, useTransactionHistory } from '@hooks/useTransactionHistory';
+import { useTransactionHistory } from '@hooks/useTransactionHistory';
 import { AwaitingConfirmationTransaction, PendingTransaction, StateType, Transaction, TransactionState } from '@types';
 
 import { Copy } from './Icons';
@@ -83,18 +83,8 @@ const WalletButton = ({
   const ref = useRef(null);
   useOnClickOutside(ref, () => setDropdownActive(false));
 
-  const { state, refreshData } = useTransactionHistory(web3, RECENT_NUM);
+  const { state } = useTransactionHistory(web3);
   const [transactionsStateType, transactionsState] = state;
-  const trxRef = useRef(transactions.length || 0);
-
-  // when there's a change in pendingTransactions.length
-  // we refresh to check for any new transaction history
-  useEffect(() => {
-    if (transactions.length || 0 < trxRef.current) {
-      refreshData();
-      trxRef.current = transactions.length || 0;
-    }
-  }, [transactions]);
 
   return (
     <div ref={ref} className="header__pill-dropdown connected-wallet L2">
