@@ -1,6 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router';
 
 import RewardsStateContext from '@contexts/RewardsStateContext';
 import { Web3 } from '@contexts/Web3Context';
@@ -57,11 +57,14 @@ const market: MarketDataLoaded = {
 const marketState: MarketDataState = [StateType.Hydrated, market];
 const web3 = { read: { provider: {} } } as unknown as Web3;
 
-const Wrapper = ({ children }: { children: ReactNode }) => (
-  <MemoryRouter>
-    <RewardsStateContext.Provider value={[StateType.Hydrated, []]}>{children}</RewardsStateContext.Provider>
-  </MemoryRouter>
-);
+const newWrapper = () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <RewardsStateContext.Provider value={[StateType.Hydrated, []]}>{children}</RewardsStateContext.Provider>
+    </QueryClientProvider>
+  );
+};
 
 const serveHistory = (buckets: V3MarketApiBucket[]) =>
   server.use(
@@ -69,7 +72,7 @@ const serveHistory = (buckets: V3MarketApiBucket[]) =>
   );
 
 const renderMarketState = async () => {
-  const { result } = renderHook(() => useMarketsState(web3, marketState), { wrapper: Wrapper });
+  const { result } = renderHook(() => useMarketsState(web3, marketState), { wrapper: newWrapper() });
   await waitFor(() => expect(result.current[0]).toEqual(StateType.Hydrated));
 
   if (result.current[0] !== StateType.Hydrated || result.current[1].type !== 'ProtocolAndMarketState') {

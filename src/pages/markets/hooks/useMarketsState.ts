@@ -1,9 +1,9 @@
 import { BigNumber } from '@ethersproject/bignumber';
 import { JsonRpcProvider, StaticJsonRpcProvider } from '@ethersproject/providers';
 import { parseUnits } from '@ethersproject/units';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { Contract, Provider } from 'ethers-multicall';
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
+import { useContext } from 'react';
 
 import RewardsStateContext from '@contexts/RewardsStateContext';
 import type { Web3 } from '@contexts/Web3Context';
@@ -12,9 +12,8 @@ import ERC20 from '@helpers/abis/ERC20';
 import { adjustCollateralPrice, getBaseAssetPriceFeed } from '@helpers/baseAssetPrice';
 import { aprAt, RateModel } from '@helpers/interestRates';
 import { isV2Market } from '@helpers/markets';
-import { getMockMarketState } from '@helpers/mocks';
 import { FACTOR_PRECISION } from '@helpers/numbers';
-import { getMarketRewardsAPRs } from '@helpers/rewards';
+import { getMarketRewardsAPRs, MarketRewardsAPRs } from '@helpers/rewards';
 import { getMarketDataUrlForMarket } from '@helpers/urls';
 import { getV2State } from '@hooks/useV2MarketState';
 import {
@@ -24,59 +23,64 @@ import {
   MarketHistoricalBucket,
   MarketState,
   ProtocolAndMarketsState,
-  RewardsState,
   StateType,
   TokenWithMarketState,
+  V2ProtocolState,
   V3MarketApiBucket
 } from '@types';
 
 
 const MARKETS_REFRESH_INTERVAL = 300_000; // 5 mins
 
+type ProtocolAndMarketsStateWithoutRewards = Omit<
+  ProtocolAndMarketsState,
+  keyof MarketRewardsAPRs | 'isRewardsLoading'
+>;
+
+type MarketStateWithoutRewards =
+  | [StateType.Loading]
+  | [StateType.Hydrated, ProtocolAndMarketsStateWithoutRewards | V2ProtocolState];
+
 export function useMarketsState(web3: Web3, marketState: MarketDataState): MarketState {
-  const location = useLocation();
-  const [state, setState] = useState<MarketState>([StateType.Loading]);
-  const marketRef = useRef(marketState);
   const rewardsState = useContext(RewardsStateContext);
+  const provider = web3.read.provider;
+  const market = marketState[0] === StateType.Hydrated ? marketState[1] : undefined;
 
-  // When network is changed, immediately set state to loading and update the chainIdRef
-  useEffect(() => {
-    const state: MarketState = [StateType.Loading];
-    setState(state);
-    marketRef.current = marketState;
-  }, [marketState]);
+  const { data = [StateType.Loading] } = useQuery({
+    // The type is in the key, so a market refetches once its config loads
+    queryKey: ['marketState', market?.chainInformation.chainId, market?.marketAddress, market?.type],
+    queryFn: provider && market ? () => getState(provider, market) : skipToken,
+    refetchInterval: MARKETS_REFRESH_INTERVAL,
+  });
 
-  const refreshData = useCallback(async () => {
-    const [marketStateType] = marketState;
+  const [stateType, protocolState] = data;
 
-    if (web3.read.provider !== undefined && marketStateType !== StateType.Loading) {
-      let state: MarketState;
-      if (new URLSearchParams(location.search).has('mock')) {
-        state = getMockMarketState();
-      } else {
-        state = await getState(web3.read.provider, marketState[1], rewardsState);
-      }
+  if (stateType === StateType.Loading || !market) {
+    return [StateType.Loading];
+  }
 
-      // Only update state if chainId has not changed since the start of this callback
-      // We compare to a ref because the `web3.read.chainId` in the callback can be stale
-      if (marketState === marketRef.current) {
-        setState(state);
-      }
-    }
-  }, [marketState, rewardsState]);
+  if (protocolState.type !== 'ProtocolAndMarketState') {
+    return [stateType, protocolState];
+  }
 
-  useEffect(() => {
-    const intervalId = setInterval(refreshData, MARKETS_REFRESH_INTERVAL);
-    // refresh data immediately
-    refreshData();
+  const { baseAsset, totalBaseSupplyUsd, totalBorrow } = protocolState;
 
-    return () => clearInterval(intervalId);
-  }, [refreshData]);
+  const totalBorrowUsd = (totalBorrow * baseAsset.baseAssetPriceInDollars) / 10n ** BigInt(baseAsset.decimals);
 
-  return state;
+  return [
+    stateType,
+    {
+      ...protocolState,
+      ...getMarketRewardsAPRs(market, rewardsState, totalBaseSupplyUsd, totalBorrowUsd),
+      isRewardsLoading: rewardsState[0] === StateType.Loading,
+    },
+  ];
 }
 
-const getState = async (rawProvider: JsonRpcProvider, market: MarketData | MarketDataLoaded, rewardsState: RewardsState): Promise<MarketState> => {
+const getState = async (
+  rawProvider: JsonRpcProvider,
+  market: MarketData | MarketDataLoaded
+): Promise<MarketStateWithoutRewards> => {
   if (isV2Market(market)) {
     return getV2State();
   }
@@ -241,9 +245,7 @@ const getState = async (rawProvider: JsonRpcProvider, market: MarketData | Marke
 
   const totalSupplyValueInDollars = (totalSupply * baseAssetWithState.baseAssetPriceInDollars) / 10n ** BigInt(baseAssetWithState.decimals);
 
-  const totalBorrowValueInDollars = (totalBorrow * baseAssetWithState.baseAssetPriceInDollars) / 10n ** BigInt(baseAssetWithState.decimals);
-
-  const state: ProtocolAndMarketsState = {
+  const state: ProtocolAndMarketsStateWithoutRewards = {
     baseAsset: baseAssetWithState,
     borrowRates,
     collateralAssets,
@@ -260,8 +262,6 @@ const getState = async (rawProvider: JsonRpcProvider, market: MarketData | Marke
     type: 'ProtocolAndMarketState',
     borrowAPR: borrowAPR,
     earnAPR: earnAPR,
-    ...getMarketRewardsAPRs(market, rewardsState, totalSupplyValueInDollars, totalBorrowValueInDollars),
-    isRewardsLoading: rewardsState[0] === StateType.Loading,
   };
   return [StateType.Hydrated, state];
 };
