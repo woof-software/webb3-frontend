@@ -13,7 +13,7 @@ import { adjustCollateralPrice, getBaseAssetPriceFeed } from '@helpers/baseAsset
 import { aprAt, RateModel } from '@helpers/interestRates';
 import { isV2Market } from '@helpers/markets';
 import { FACTOR_PRECISION } from '@helpers/numbers';
-import { getMarketRewardsAPRs, MarketRewardsAPRs } from '@helpers/rewards';
+import { getMarketRewardsAPRs } from '@helpers/rewards';
 import { getMarketDataUrlForMarket } from '@helpers/urls';
 import { getV2State } from '@hooks/useV2MarketState';
 import {
@@ -25,21 +25,11 @@ import {
   ProtocolAndMarketsState,
   StateType,
   TokenWithMarketState,
-  V2ProtocolState,
   V3MarketApiBucket
 } from '@types';
 
 
 const MARKETS_REFRESH_INTERVAL = 300_000; // 5 mins
-
-type ProtocolAndMarketsStateWithoutRewards = Omit<
-  ProtocolAndMarketsState,
-  keyof MarketRewardsAPRs | 'isRewardsLoading'
->;
-
-type MarketStateWithoutRewards =
-  | [StateType.Loading]
-  | [StateType.Hydrated, ProtocolAndMarketsStateWithoutRewards | V2ProtocolState];
 
 export function useMarketsState(web3: Web3, marketState: MarketDataState): MarketState {
   const rewardsState = useContext(RewardsStateContext);
@@ -77,10 +67,8 @@ export function useMarketsState(web3: Web3, marketState: MarketDataState): Marke
   ];
 }
 
-const getState = async (
-  rawProvider: JsonRpcProvider,
-  market: MarketData | MarketDataLoaded
-): Promise<MarketStateWithoutRewards> => {
+// Rewards APRs are left at 0 here and applied by the hook, so new rewards don't refetch the market
+const getState = async (rawProvider: JsonRpcProvider, market: MarketData | MarketDataLoaded): Promise<MarketState> => {
   if (isV2Market(market)) {
     return getV2State();
   }
@@ -245,7 +233,7 @@ const getState = async (
 
   const totalSupplyValueInDollars = (totalSupply * baseAssetWithState.baseAssetPriceInDollars) / 10n ** BigInt(baseAssetWithState.decimals);
 
-  const state: ProtocolAndMarketsStateWithoutRewards = {
+  const state: ProtocolAndMarketsState = {
     baseAsset: baseAssetWithState,
     borrowRates,
     collateralAssets,
@@ -262,6 +250,8 @@ const getState = async (
     type: 'ProtocolAndMarketState',
     borrowAPR: borrowAPR,
     earnAPR: earnAPR,
+    borrowRewardsAPR: 0n,
+    supplyRewardsAPR: 0n,
   };
   return [StateType.Hydrated, state];
 };

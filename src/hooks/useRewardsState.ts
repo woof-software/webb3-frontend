@@ -66,8 +66,7 @@ export function useRewardsState(web3: Web3): RewardsState {
   const { data, isError } = useQuery({
     queryKey: [REWARDS_QUERY_KEY, account],
     queryFn: markets ? () => getState(getMarketsByNetwork(markets), account) : skipToken,
-    // Without a wallet the rewards don't change, so only an account's rewards are polled
-    refetchInterval: account ? REWARDS_API_REFRESH_INTERVAL : false,
+    refetchInterval: REWARDS_API_REFRESH_INTERVAL,
     placeholderData: keepPreviousData,
   });
 
