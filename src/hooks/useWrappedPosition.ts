@@ -1,6 +1,7 @@
 import { JsonRpcProvider } from '@ethersproject/providers';
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Provider } from 'ethers-multicall';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { WrappedMarket } from '@constants/wrappedMarkets';
 import { LendingRoute, WriteBlockReason } from '@helpers/lendingRoute';
@@ -46,8 +47,6 @@ export function positionRefreshToken(
   return `${transactions.length}|${settledTransactions.length}|${newest?.id ?? ''}`;
 }
 
-type StoredState = { key: string; state: WrappedPositionState };
-
 /**
  * Reads the connected account's position in the selected market's wrapper, on the wrapped
  * route only. Each read belongs to the route key it started under. The key covers the market,
@@ -79,91 +78,59 @@ export function useWrappedPosition({
   blockWait?: BlockWait;
   read?: WrappedPositionReader;
 }): { state: WrappedPositionState; retry: () => void } {
-  const [stored, setStored] = useState<StoredState | undefined>(undefined);
+  const queryClient = useQueryClient();
   const [attempt, setAttempt] = useState(0);
-  const requestId = useRef(0);
-  // Whether a read for the current key is running, and whether another was asked for meanwhile.
-  const isReading = useRef(false);
-  const isRefreshQueued = useRef(false);
 
   const market = route.kind === 'wrapped' ? route.market : undefined;
-  const readKey =
+  const isReadable =
     route.kind === 'wrapped' &&
     route.reads.isEligible &&
     route.validationKey !== undefined &&
     market !== undefined &&
     account !== undefined &&
-    provider !== undefined
-      ? route.validationKey
-      : undefined;
+    provider !== undefined;
+  const readKey = isReadable ? route.validationKey : undefined;
 
-  // Starts a read with the latest render's inputs. The key covers the market and the account,
-  // so they cannot differ from the ones the key was made from.
-  const startRead = useRef<() => void>(() => undefined);
-  startRead.current = () => {
-    if (readKey === undefined || market === undefined || account === undefined || provider === undefined) return;
-    const id = ++requestId.current;
-    const key = readKey;
-    isReading.current = true;
-    isRefreshQueued.current = false;
+  // A retry is a new key, so it shows loading instead of the error
+  const queryKey = ['wrappedPosition', readKey, attempt];
 
-    const finish = (state: WrappedPositionState) => {
-      if (id !== requestId.current) return;
-      isReading.current = false;
-      setStored({ key, state });
-      if (isRefreshQueued.current) startRead.current();
-    };
-    const reading =
-      minBlock === undefined
-        ? read(provider, market, account)
-        : waitForBlock(provider, minBlock, blockWait).then(() => read(provider, market, account));
-    reading.then(
-      (position) => finish({ status: 'loaded', position }),
-      (error) => {
-        if (id === requestId.current) console.error('Wrapped position read failed:', error);
-        finish({ status: 'error', message: WRAPPED_POSITION_READ_FAILED });
-      }
-    );
-  };
-
-  // A new key, provider or retry makes any read in flight obsolete, so it starts over. The effect
-  // also clears the stored position. Otherwise a return to an earlier key shows that key's old
-  // position until the new read finishes.
-  useEffect(() => {
-    isReading.current = false;
-    setStored(undefined);
-    startRead.current();
-    return () => {
-      requestId.current++;
-      isReading.current = false;
-    };
-  }, [readKey, provider, attempt]);
-
-  // A refresh never cancels a read in flight, so a read slower than the refresh interval still
-  // finishes. A refresh asked for by a transaction runs once the current read finishes. A timed
-  // refresh is skipped while a read is running.
-  const refresh = useRef((queueIfReading: boolean) => {
-    if (!isReading.current) startRead.current();
-    else if (queueIfReading) isRefreshQueued.current = true;
+  // The timed refetch never cancels a read in flight, so a read slower than the interval still finishes
+  const { data, isError, refetch } = useQuery({
+    queryKey,
+    queryFn: isReadable
+      ? async () => {
+          if (minBlock !== undefined) await waitForBlock(provider, minBlock, blockWait);
+          return read(provider, market, account).catch((error) => {
+            console.error('Wrapped position read failed:', error);
+            throw error;
+          });
+        }
+      : skipToken,
+    refetchInterval: REFRESH_INTERVAL,
+    retry: false,
   });
 
+  // A return to an earlier key reads again from loading, so the key's old position never reappears
+  useEffect(() => () => queryClient.removeQueries({ queryKey, exact: true }), [readKey, attempt]);
+
+  // A transaction's refresh doesn't cancel a read in flight either: it reads again once that read finishes
   const lastRefreshToken = useRef(refreshToken);
+
   useEffect(() => {
     if (Object.is(lastRefreshToken.current, refreshToken)) return;
+
     lastRefreshToken.current = refreshToken;
-    refresh.current(true);
+
+    if (readKey === undefined) return;
+
+    const isReading = queryClient.isFetching({ queryKey, exact: true }) > 0;
+
+    refetch({ cancelRefetch: false }).then(() => {
+      if (isReading) refetch({ cancelRefetch: false });
+    });
   }, [refreshToken]);
 
-  useEffect(() => {
-    if (readKey === undefined) return;
-    const intervalId = setInterval(() => refresh.current(false), REFRESH_INTERVAL);
-    return () => clearInterval(intervalId);
-  }, [readKey]);
-
-  const retry = useCallback(() => {
-    if (readKey !== undefined) setStored({ key: readKey, state: { status: 'loading' } });
-    setAttempt((value) => value + 1);
-  }, [readKey]);
+  const retry = () => setAttempt((value) => value + 1);
 
   let state: WrappedPositionState;
   if (route.kind !== 'wrapped') {
@@ -173,12 +140,10 @@ export function useWrappedPosition({
       route.reads.reason === 'validation-pending'
         ? { status: 'loading' }
         : { status: 'unavailable', reason: route.reads.reason };
-  } else if (account === undefined || provider === undefined) {
-    // Web3Context withholds the account until address screening allows it, and the provider
-    // comes from the app's chain configuration. Neither is a read failure.
-    state = { status: 'loading' };
-  } else if (stored !== undefined && stored.key === readKey) {
-    state = stored.state;
+  } else if (isError) {
+    state = { status: 'error', message: WRAPPED_POSITION_READ_FAILED };
+  } else if (data !== undefined) {
+    state = { status: 'loaded', position: data };
   } else {
     state = { status: 'loading' };
   }

@@ -1,4 +1,5 @@
 import { JsonRpcProvider } from '@ethersproject/providers';
+import { notifyManager } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { WRAPPED_MARKET_REGISTRY, WrappedMarket } from '@constants/wrappedMarkets';
@@ -6,6 +7,8 @@ import { Eligibility, LendingRoute } from '@helpers/lendingRoute';
 import { REFRESH_INTERVAL } from '@helpers/numbers';
 import { WrappedPosition } from '@helpers/wrappedPositions';
 import { useWrappedPosition, WrappedPositionReader } from '@hooks/useWrappedPosition';
+
+import { queryWrapper } from '../mocks/queryWrapper';
 
 const ACCOUNT = '0x0000000000000000000000000000000000000aa1';
 const OTHER_ACCOUNT = '0x0000000000000000000000000000000000000bb2';
@@ -64,13 +67,16 @@ function deferredReader() {
   return { read, pending };
 }
 
+// React Query delivers results on a timer by default, and these tests check the state right after a read settles
+notifyManager.setScheduler((callback) => callback());
+
 type Props = { route: LendingRoute; account: string | undefined; refreshToken?: unknown };
 
 function renderPosition(read: WrappedPositionReader, initialProps: Props) {
   return renderHook(
     ({ route, account, refreshToken }: Props) =>
       useWrappedPosition({ route, account, provider: PROVIDER, refreshToken, read }),
-    { initialProps }
+    { initialProps, wrapper: queryWrapper() }
   );
 }
 
@@ -243,7 +249,8 @@ describe('useWrappedPosition', () => {
           minBlock: 101,
           blockWait: { attempts: 200, intervalMs: 5 },
           read,
-        })
+        }),
+        { wrapper: queryWrapper() }
       );
 
       await waitFor(() => expect((provider.getBlockNumber as jest.Mock).mock.calls.length).toBeGreaterThanOrEqual(3));
@@ -263,7 +270,8 @@ describe('useWrappedPosition', () => {
           minBlock: 101,
           blockWait: { attempts: 2, intervalMs: 1 },
           read,
-        })
+        }),
+        { wrapper: queryWrapper() }
       );
 
       await waitFor(() => expect(result.current.state).toEqual({ status: 'loaded', position: position(5n) }));
