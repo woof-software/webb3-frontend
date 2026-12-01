@@ -3,10 +3,9 @@ import { ReactElement, useCallback, useEffect, useRef } from 'react';
 
 import { CircleExclamation, Wallet } from '@components/Icons';
 import { Web3 } from '@contexts/Web3Context';
-import { TRX_HISTORY_NO_FURTHER_ITEMS } from '@helpers/constants';
 import { useMarkets } from '@hooks/useMarkets';
 import { useTransactionHistory } from '@hooks/useTransactionHistory';
-import { StateType, Transaction, TransactionHistoryItem } from '@types';
+import { StateType, TransactionHistoryItem } from '@types';
 
 import TransactionRowByMonth from './components/TransactionRowByMonth';
 import TransactionRowLoader from './components/TransactionRowLoader';
@@ -58,51 +57,23 @@ const aggregateTransactionDataByMonth = (
   }, {});
 };
 
-const TransactionHistory = ({ transactions, web3 }: { transactions: Transaction[]; web3: Web3 }) => {
+const TransactionHistory = ({ web3 }: { web3: Web3 }) => {
   const [marketsStateType] = useMarkets();
-  const { state, loadMore, refreshData } = useTransactionHistory(web3);
+  const { state, hasNextPage, fetchNextPage } = useTransactionHistory(web3);
   const [transactionsStateType, transactionsState] = state;
-  // use a ref here so we can track in our callback function
-  const stateRef = useRef(transactionsState);
-  const trxRef = useRef(transactions.length || 0);
-
-  // when there's a change in pendingTransactions.length
-  // we refresh to check for any new transaction history
-  useEffect(() => {
-    if (transactions.length || 0 < trxRef.current) {
-      refreshData();
-      trxRef.current = transactions.length || 0;
-    }
-  }, [transactions]);
-
-  useEffect(() => {
-    // We update the stateRef whenever transactionsState changes
-    stateRef.current = transactionsState;
-  }, [transactionsState]);
 
   const observer = useRef<IntersectionObserver | null>(null);
 
   const loadMoreElementRef = useCallback(
     (node: HTMLDivElement | null) => {
-      if (observer.current) {
-        observer.current.disconnect();
-      }
+      observer.current?.disconnect();
 
-      // we only loadMore for hydrated state w/ prev items
-      if (transactionsStateType === StateType.Hydrated && transactionsState?.items) {
-        const { account, cursor } = transactionsState;
-        observer.current = new IntersectionObserver(async (entries) => {
-          if (entries[0].isIntersecting && window.localStorage.getItem(TRX_HISTORY_NO_FURTHER_ITEMS) !== 'true') {
-            await loadMore(account, cursor, transactionsState.items);
-          }
-        });
-      }
-
-      if (node && observer.current) {
+      if (node) {
+        observer.current = new IntersectionObserver((entries) => entries[0].isIntersecting && fetchNextPage());
         observer.current.observe(node);
       }
     },
-    [loadMore]
+    [fetchNextPage]
   );
 
   useEffect(() => {
@@ -131,7 +102,7 @@ const TransactionHistory = ({ transactions, web3 }: { transactions: Transaction[
             />
           );
         })}
-        {window.localStorage.getItem(TRX_HISTORY_NO_FURTHER_ITEMS) !== 'true' ? (
+        {hasNextPage ? (
           <div ref={loadMoreElementRef}>
             <TransactionRowLoader count={3} />
           </div>

@@ -1,5 +1,5 @@
+import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import { getAddress } from 'ethers/lib/utils';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Web3 } from '@contexts/Web3Context';
 import { convertApiResponse } from '@helpers/functions';
@@ -15,7 +15,6 @@ import {
   RewardsTokenState,
   StateType,
   ChainInformation,
-  Transaction,
 } from '@types';
 
 type RewardsStateResponse = {
@@ -56,81 +55,30 @@ function areRewardsSupported(chainInformation: ChainInformation) {
   return chainInformation.extraPriceFeeds.rewards && Object.keys(chainInformation.extraPriceFeeds.rewards).length > 0;
 }
 
-export function useRewardsState(web3: Web3, transactions: Transaction[]): RewardsState {
-  const [state, setState] = useState<RewardsState>([StateType.Loading]);
-  const maybeAccount = web3.write.account;
-  const accountRef = useRef(maybeAccount);
+export const REWARDS_QUERY_KEY = 'rewards';
+
+export function useRewardsState(web3: Web3): RewardsState {
   const [marketsStateType, marketsState] = useMarkets();
-  const marketsLoading = marketsStateType === StateType.Loading;
-  // Undefined until the market list loads; the hydrated list keeps its reference between renders
+
   const markets = marketsStateType === StateType.Hydrated ? marketsState.markets : undefined;
+  const account = web3.write.account;
 
-  const marketsByNetwork = useMemo(() => getMarketsByNetwork(markets ?? []), [markets]);
+  const { data, isError } = useQuery({
+    queryKey: [REWARDS_QUERY_KEY, account],
+    queryFn: markets ? () => getState(getMarketsByNetwork(markets), account) : skipToken,
+    refetchInterval: REWARDS_API_REFRESH_INTERVAL,
+    placeholderData: keepPreviousData,
+  });
 
-  const stateRef = useRef(state);
-  stateRef.current = state;
+  if (data) {
+    return data;
+  }
 
-  useEffect(() => {
-    accountRef.current = maybeAccount;
+  if (isError) {
+    return [account ? StateType.Hydrated : StateType.NoWallet, []];
+  }
 
-    // @dev we delay the initial refresh so to wait for connected wallet to be ready
-    // otherwise refreshData() is triggered twice on a connected wallet, once with an undefined account
-    const timeoutId = setTimeout(() => {
-      refreshData();
-    }, 1000);
-
-    return () => clearTimeout(timeoutId);
-    // re-trigger when maybeAccount changes -- so during wallet disconnect/connect we refresh the rewards
-    // and once the market list has loaded
-  }, [maybeAccount, marketsLoading]);
-
-  const refreshData = useCallback(async () => {
-    // Rewards are grouped by the networks of the markets, so wait for the market list
-    if (marketsLoading) {
-      return;
-    }
-
-    const currentAccount = accountRef.current;
-    if (currentAccount === undefined && stateRef.current[0] === StateType.NoWallet) {
-      // If the user has no wallet connect and we already loaded the market state then
-      // we should not be doing a refresh since nothing should change.
-      return;
-    }
-
-    try {
-      const updatedState: RewardsState = await getState(marketsByNetwork, currentAccount);
-      if (currentAccount === accountRef.current) {
-        setState(updatedState);
-      }
-    } catch (error) {
-      console.error('[useRewardsState] Failed to refresh rewards state:', error);
-
-      if (currentAccount === accountRef.current) {
-        setState((prevState) =>
-          prevState[0] === StateType.Loading
-            ? [currentAccount === undefined ? StateType.NoWallet : StateType.Hydrated, []]
-            : prevState
-        );
-      }
-    }
-  }, [marketsByNetwork, marketsLoading]);
-
-  useEffect(() => {
-    const intervalId = setInterval(refreshData, REWARDS_API_REFRESH_INTERVAL);
-
-    return () => clearInterval(intervalId);
-  }, [refreshData]);
-
-  useEffect(() => {
-    // Trigger an auto refresh only when pending transactions goes back to 0
-    // If there are multiple pending, we are probably fine to wait until the
-    // last transaction finishes
-    if (stateRef.current[0] !== StateType.Loading && transactions.length === 0) {
-      refreshData();
-    }
-  }, [transactions]);
-
-  return state;
+  return [StateType.Loading];
 }
 
 const getState = async (marketsByNetwork: MarketsByNetwork, maybeAccount?: string): Promise<RewardsState> => {

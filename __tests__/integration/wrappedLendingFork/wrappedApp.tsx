@@ -14,6 +14,8 @@ import { useWrappedAction, WrappedActionState, WrappedStepState } from '@hooks/u
 import { positionRefreshToken, useWrappedPosition } from '@hooks/useWrappedPosition';
 import { newestReceiptBlock, useWriteWrappedState } from '@hooks/useWriteWrappedState';
 
+import { queryWrapper } from '../../mocks/queryWrapper';
+
 import { FORK_REGISTRY } from './fixtures';
 import { forkProvider } from './fork';
 
@@ -154,7 +156,10 @@ export async function renderWrappedApp<T = undefined>(
       const extra = useExtra?.({ manager, web3 }) as T;
       return { manager, action, write, position, session, extra };
     },
-    { initialProps: { session: initialSession, web3: web3For(initialSession.account, wallet, readProvider) } }
+    {
+      initialProps: { session: initialSession, web3: web3For(initialSession.account, wallet, readProvider) },
+      wrapper: queryWrapper(),
+    }
   );
   const { result } = hook;
 

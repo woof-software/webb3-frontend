@@ -6,6 +6,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router';
 import { WagmiProvider } from 'wagmi';
 
 import { Web3Provider } from '@contexts/Web3Context';
+import { hashKey } from '@helpers/hashKey';
 import { SAFE_ALLOWED_DOMAINS } from '@helpers/safe';
 
 import App from './App';
@@ -22,8 +23,17 @@ import TransactionHistory from './pages/transactions';
 import Vote from './pages/vote';
 
 const { pathname } = window.location;
+
 const ipfsMatch = new RegExp('.*/ba[a-zA-Z0-9]{57}/').exec(pathname);
-const queryClient = new QueryClient();
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Query keys can hold BigInt values, which the default JSON.stringify hash throws on in production builds
+      queryKeyHashFn: (key) => hashKey(key),
+    },
+  },
+});
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>

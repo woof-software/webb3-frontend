@@ -1,4 +1,5 @@
 import { JsonRpcProvider } from '@ethersproject/providers';
+import { notifyManager } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { BigNumber } from 'ethers';
 
@@ -7,10 +8,14 @@ import { withCometStateSource } from '@helpers/cometStateSource';
 import { CometStateResponse } from '@helpers/sleuth/types';
 import { useCometState } from '@hooks/useCometState';
 import { queryCometData } from '@hooks/useSelectedMarket';
-import { MarketData, MarketDataState, RewardsState, StateType, Transaction } from '@types';
+import { MarketData, MarketDataState, RewardsState, StateType, Transaction, TransactionState } from '@types';
 
 import { mockMarket } from '../mocks/mockMarket';
 import { mockWeb3NoWallet } from '../mocks/mockWeb3';
+import { queryWrapper } from '../mocks/queryWrapper';
+
+// React Query delivers results on a timer by default, and these tests check the state right after a read settles
+notifyManager.setScheduler((callback) => callback());
 
 // uuid ships ESM only, which Jest does not load here.
 jest.mock('uuid', () => ({ v4: () => 'transaction' }));
@@ -18,16 +23,6 @@ jest.mock('uuid', () => ({ v4: () => 'transaction' }));
 jest.mock('@hooks/useSelectedMarket', () => ({
   ...jest.requireActual('@hooks/useSelectedMarket'),
   queryCometData: jest.fn(),
-}));
-
-// Holds back every state update, as useWaiter does while a transaction is pending.
-const heldUpdates: (() => Promise<void>)[] = [];
-jest.mock('@hooks/useWaiter', () => ({
-  useWaiter: () => ({
-    waitFor: (_check: unknown, run: () => Promise<void>) => {
-      heldUpdates.push(run);
-    },
-  }),
 }));
 
 // The per-account query goes through Sleuth. It never answers unless a test sets an answer, so
@@ -103,11 +98,22 @@ const WEB3: Web3 = {
 };
 const REWARDS: RewardsState = [StateType.Loading];
 const PENDING: Transaction[] = [];
+/** A broadcast transaction, which holds back state updates until it settles. */
+const PENDING_TRANSACTION = {
+  id: 'pending',
+  key: '0xc3d688B66703497DAA19211EEdff47f25384cdc3',
+  networkId: 1,
+  networkName: 'homestead',
+  description: 'Supply USDC',
+  nonce: 7,
+  account: '0x0000000000000000000000000000000000000aa1',
+  state: TransactionState.Pending,
+  hash: `0x${'ab'.repeat(32)}`,
+} as Transaction;
 
 describe('useCometState', () => {
   beforeEach(() => {
     jest.useFakeTimers();
-    heldUpdates.length = 0;
     mockQueryCometData.mockReset();
     mockSleuthFetch.mockReset();
     mockSleuthFetch.mockReturnValue(new Promise(() => undefined));
@@ -120,35 +126,44 @@ describe('useCometState', () => {
   it('drops a held-back result for a market that is no longer selected', async () => {
     mockQueryCometData.mockResolvedValue(cometResponse(111));
     const { result, rerender } = renderHook(
-      ({ market }: { market: MarketDataState }) => useCometState(WEB3, market, PENDING, REWARDS),
-      { initialProps: { market: [StateType.Hydrated, MARKET_A] as MarketDataState } }
+      ({ market, transactions }: { market: MarketDataState; transactions: Transaction[] }) =>
+        useCometState(WEB3, market, transactions, REWARDS),
+      {
+        initialProps: { market: [StateType.Hydrated, MARKET_A] as MarketDataState, transactions: [PENDING_TRANSACTION] },
+        wrapper: queryWrapper(),
+      }
     );
 
     await act(async () => {
       jest.advanceTimersByTime(500);
     });
-    expect(heldUpdates).toHaveLength(1);
+    expect(mockQueryCometData).toHaveBeenCalledTimes(1);
+    expect(result.current[0]).toBe(StateType.Loading);
 
     // The user switches markets while market A's result waits for a transaction to settle.
     mockQueryCometData.mockReturnValue(new Promise(() => undefined));
-    rerender({ market: [StateType.Hydrated, MARKET_B] });
+    rerender({ market: [StateType.Hydrated, MARKET_B], transactions: [PENDING_TRANSACTION] });
     expect(result.current[0]).toBe(StateType.Loading);
 
     await act(async () => {
-      await heldUpdates[0]();
+      rerender({ market: [StateType.Hydrated, MARKET_B], transactions: [] });
     });
     expect(result.current[0]).toBe(StateType.Loading);
   });
 
   it('applies a held-back result for the market still selected', async () => {
     mockQueryCometData.mockResolvedValue(cometResponse(111));
-    const { result } = renderHook(() => useCometState(WEB3, [StateType.Hydrated, MARKET_A], PENDING, REWARDS));
+    const { result, rerender } = renderHook(
+      ({ transactions }: { transactions: Transaction[] }) =>
+        useCometState(WEB3, [StateType.Hydrated, MARKET_A], transactions, REWARDS),
+      { initialProps: { transactions: [PENDING_TRANSACTION] }, wrapper: queryWrapper() }
+    );
 
     await act(async () => {
       jest.advanceTimersByTime(500);
     });
     await act(async () => {
-      await heldUpdates[0]();
+      rerender({ transactions: [] });
     });
 
     expect(result.current[0]).toBe(StateType.NoWallet);
@@ -158,19 +173,22 @@ describe('useCometState', () => {
   it('drops a held-back result read for an account that is no longer connected', async () => {
     mockQueryCometData.mockResolvedValue(cometResponse(111));
     const { result, rerender } = renderHook(
-      ({ web3 }: { web3: Web3 }) => useCometState(web3, [StateType.Hydrated, MARKET_A], PENDING, REWARDS),
-      { initialProps: { web3: WEB3 } }
+      ({ web3, transactions }: { web3: Web3; transactions: Transaction[] }) =>
+        useCometState(web3, [StateType.Hydrated, MARKET_A], transactions, REWARDS),
+      { initialProps: { web3: WEB3, transactions: [PENDING_TRANSACTION] }, wrapper: queryWrapper() }
     );
 
     await act(async () => {
       jest.advanceTimersByTime(500);
     });
-    expect(heldUpdates).toHaveLength(1);
+    expect(mockQueryCometData).toHaveBeenCalledTimes(1);
+    expect(result.current[0]).toBe(StateType.Loading);
 
     // An account connects while the result read without one waits for a transaction to settle.
-    rerender({ web3: { ...WEB3, read: { ...WEB3.read, account: '0x00000000000000000000000000000000000000b2' } } });
+    const web3WithAccount = { ...WEB3, read: { ...WEB3.read, account: '0x00000000000000000000000000000000000000b2' } };
+    rerender({ web3: web3WithAccount, transactions: [PENDING_TRANSACTION] });
     await act(async () => {
-      await heldUpdates[0]();
+      rerender({ web3: web3WithAccount, transactions: [] });
     });
 
     expect(result.current[0]).toBe(StateType.Loading);
@@ -183,14 +201,11 @@ describe('useCometState', () => {
     const withAccount = (account: string): Web3 => ({ ...WEB3, read: { ...WEB3.read, account } });
     const { result, rerender } = renderHook(
       ({ web3 }: { web3: Web3 }) => useCometState(web3, [StateType.Hydrated, MARKET_A], PENDING, REWARDS),
-      { initialProps: { web3: withAccount(accountA) } }
+      { initialProps: { web3: withAccount(accountA) }, wrapper: queryWrapper() }
     );
 
     await act(async () => {
       await Promise.resolve();
-    });
-    await act(async () => {
-      await heldUpdates[0]();
     });
     const stateA = result.current;
     expect(stateA[0]).toBe(StateType.Hydrated);
@@ -209,13 +224,12 @@ describe('useCometState', () => {
 
   it('records no account for a state read without one', async () => {
     mockQueryCometData.mockResolvedValue(cometResponse(111));
-    const { result } = renderHook(() => useCometState(WEB3, [StateType.Hydrated, MARKET_A], PENDING, REWARDS));
+    const { result } = renderHook(() => useCometState(WEB3, [StateType.Hydrated, MARKET_A], PENDING, REWARDS), {
+      wrapper: queryWrapper(),
+    });
 
     await act(async () => {
       jest.advanceTimersByTime(500);
-    });
-    await act(async () => {
-      await heldUpdates[0]();
     });
 
     expect(withCometStateSource(result.current)).toMatchObject({

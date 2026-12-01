@@ -8,7 +8,7 @@ import { filterMap } from '@helpers/functions';
 import { isV2Market } from '@helpers/markets';
 import { COMPOUND_URL, getBlockExplorerUrlForTransaction, TALLY_GOV_URL, V2_URL } from '@helpers/urls';
 import useDisableScroll from '@hooks/useDisableScroll';
-import { RECENT_NUM, useTransactionHistory } from '@hooks/useTransactionHistory';
+import { useTransactionHistory } from '@hooks/useTransactionHistory';
 import { Transaction, PendingTransaction, StateType, TransactionHistoryItem, TransactionState } from '@types';
 
 import Hamburger from './Hamburger';
@@ -42,7 +42,7 @@ const Header = ({ web3, transactions, clearTransactions, onConnectWalletClick, o
 
   const hideMarketSelector = ['/vote', '/markets', '/rewards'].some((path) => window.location.pathname.includes(path));
 
-  const { state } = useTransactionHistory(web3, RECENT_NUM);
+  const { state } = useTransactionHistory(web3);
   const [transactionsStateType, transactionsState] = state;
 
   type trxHistoryItemOrNone = TransactionHistoryItem | undefined;

@@ -1,9 +1,9 @@
 import { BigNumber } from '@ethersproject/bignumber';
 import { JsonRpcProvider, StaticJsonRpcProvider } from '@ethersproject/providers';
 import { parseUnits } from '@ethersproject/units';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { Contract, Provider } from 'ethers-multicall';
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
+import { useContext } from 'react';
 
 import RewardsStateContext from '@contexts/RewardsStateContext';
 import type { Web3 } from '@contexts/Web3Context';
@@ -12,7 +12,6 @@ import ERC20 from '@helpers/abis/ERC20';
 import { adjustCollateralPrice, getBaseAssetPriceFeed } from '@helpers/baseAssetPrice';
 import { aprAt, RateModel } from '@helpers/interestRates';
 import { isV2Market } from '@helpers/markets';
-import { getMockMarketState } from '@helpers/mocks';
 import { FACTOR_PRECISION } from '@helpers/numbers';
 import { getMarketRewardsAPRs } from '@helpers/rewards';
 import { getMarketDataUrlForMarket } from '@helpers/urls';
@@ -34,49 +33,30 @@ import {
 const MARKETS_REFRESH_INTERVAL = 300_000; // 5 mins
 
 export function useMarketsState(web3: Web3, marketState: MarketDataState): MarketState {
-  const location = useLocation();
-  const [state, setState] = useState<MarketState>([StateType.Loading]);
-  const marketRef = useRef(marketState);
   const rewardsState = useContext(RewardsStateContext);
+  const provider = web3.read.provider;
+  const market = marketState[0] === StateType.Hydrated ? marketState[1] : undefined;
 
-  // When network is changed, immediately set state to loading and update the chainIdRef
-  useEffect(() => {
-    const state: MarketState = [StateType.Loading];
-    setState(state);
-    marketRef.current = marketState;
-  }, [marketState]);
+  const marketId = market && `${market.chainInformation.chainId}:${market.marketAddress}`;
 
-  const refreshData = useCallback(async () => {
-    const [marketStateType] = marketState;
+  const { data = [StateType.Loading] } = useQuery({
+    // The type is in the key, so a market refetches once its config loads. The state carries the rewards
+    // APRs, so the rewards are in the key too and new ones read it again.
+    queryKey: ['marketState', marketId, market?.type, rewardsState],
+    queryFn: provider && market ? () => getState(provider, market, rewardsState) : skipToken,
+    // New rewards keep the market's state on screen until it is read again, another market starts from loading
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === marketId ? previous : undefined),
+    refetchInterval: MARKETS_REFRESH_INTERVAL,
+  });
 
-    if (web3.read.provider !== undefined && marketStateType !== StateType.Loading) {
-      let state: MarketState;
-      if (new URLSearchParams(location.search).has('mock')) {
-        state = getMockMarketState();
-      } else {
-        state = await getState(web3.read.provider, marketState[1], rewardsState);
-      }
-
-      // Only update state if chainId has not changed since the start of this callback
-      // We compare to a ref because the `web3.read.chainId` in the callback can be stale
-      if (marketState === marketRef.current) {
-        setState(state);
-      }
-    }
-  }, [marketState, rewardsState]);
-
-  useEffect(() => {
-    const intervalId = setInterval(refreshData, MARKETS_REFRESH_INTERVAL);
-    // refresh data immediately
-    refreshData();
-
-    return () => clearInterval(intervalId);
-  }, [refreshData]);
-
-  return state;
+  return data;
 }
 
-const getState = async (rawProvider: JsonRpcProvider, market: MarketData | MarketDataLoaded, rewardsState: RewardsState): Promise<MarketState> => {
+const getState = async (
+  rawProvider: JsonRpcProvider,
+  market: MarketData | MarketDataLoaded,
+  rewardsState: RewardsState
+): Promise<MarketState> => {
   if (isV2Market(market)) {
     return getV2State();
   }

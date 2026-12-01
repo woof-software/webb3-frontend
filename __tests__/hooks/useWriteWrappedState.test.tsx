@@ -50,6 +50,7 @@ import { MarketData, SettledTransaction, TransactionState } from '@types';
 
 import { MOCK_MARKETS } from '../mocks/mockMarkets';
 import { mockWeb3 } from '../mocks/mockWeb3';
+import { queryWrapper } from '../mocks/queryWrapper';
 
 // uuid ships ESM only, which Jest does not load here. The transaction manager uses it.
 let mockNextId = 0;
@@ -599,7 +600,10 @@ function renderWrapped(
       });
       return { manager, action, write, position };
     },
-    { initialProps: { session: sessionFor(wallet, { cometAddress: chain.market.cometAddress }) } }
+    {
+      initialProps: { session: sessionFor(wallet, { cometAddress: chain.market.cometAddress }) },
+      wrapper: queryWrapper(),
+    }
   );
   return { ...hook, wallet, readProvider, positionRead, events };
 }

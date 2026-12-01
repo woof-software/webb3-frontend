@@ -1,4 +1,5 @@
 import '../styles/main.scss';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 
@@ -22,10 +23,11 @@ import { QueueSession, useActionQueue } from '@hooks/useActionQueue';
 import { useCometState } from '@hooks/useCometState';
 import { useGasEstimates } from '@hooks/useGasEstimates';
 import { useLendingRoute } from '@hooks/useLendingRoute';
-import { useRewardsState } from '@hooks/useRewardsState';
+import { REWARDS_QUERY_KEY, useRewardsState } from '@hooks/useRewardsState';
 import { useSelectedMarketState } from '@hooks/useSelectedMarket';
 import { useSubmissionStore } from '@hooks/useSubmissionStore';
 import { useThemeManager } from '@hooks/useThemeManager';
+import { TRANSACTION_HISTORY_QUERY_KEY } from '@hooks/useTransactionHistory';
 import { useTransactionManager } from '@hooks/useTransactionManager';
 import { useSignWhenReady, useWrappedAction } from '@hooks/useWrappedAction';
 import { positionRefreshToken, useWrappedPosition } from '@hooks/useWrappedPosition';
@@ -56,7 +58,20 @@ function App({ Component, pageProps }: any) {
     submitTransaction,
     clearTransactions,
   } = useTransactionManager(web3);
-  const rewardsState = useRewardsState(web3, transactions);
+  const rewardsState = useRewardsState(web3);
+
+  const queryClient = useQueryClient();
+  const hasPendingTransactions = transactions.length > 0;
+
+  // Settled transactions change the rewards and the history, so both refresh once none are pending
+  useEffect(() => {
+    if (hasPendingTransactions) {
+      return;
+    }
+
+    queryClient.invalidateQueries({ queryKey: [REWARDS_QUERY_KEY] });
+    queryClient.invalidateQueries({ queryKey: [TRANSACTION_HISTORY_QUERY_KEY] });
+  }, [hasPendingTransactions]);
   const { theme, setTheme } = useThemeManager();
   const themeRef = useRef(theme);
 

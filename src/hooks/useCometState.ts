@@ -1,7 +1,8 @@
 import { StaticJsonRpcProvider } from '@ethersproject/providers';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { ConnectionInfo } from 'ethers/lib/utils';
 import { Provider } from 'ethers-multicall';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { Web3 } from '@contexts/Web3Context';
 import { getAssetDisplayName, getAssetDisplaySymbol } from '@helpers/assets';
@@ -21,7 +22,6 @@ import {
 } from '@helpers/sleuth/types';
 import { getStETHAccountState, isStETH, isWrappedStETH } from '@helpers/steth';
 import { delaysCometRefresh } from '@hooks/useTransactionManager';
-import { useWaiter } from '@hooks/useWaiter';
 import {
   CometState,
   CometStateHydrated,
@@ -39,134 +39,88 @@ import {
 
 import { getSleuthOptions, queryCometData, sanitizeCollateralAssetName } from './useSelectedMarket';
 
+const LOADING: CometState = [StateType.Loading, undefined];
+
 export function useCometState(
   web3: Web3,
   marketState: MarketDataState,
   transactions: Transaction[],
   rewards: RewardsState
 ): CometState {
-  const [state, setState] = useState<CometState>([StateType.Loading, undefined]);
-  // The transactions a refresh waits for. The list keeps its identity until `transactions` changes.
-  // A new list on every render makes useWaiter set a new queue and render again without end, and
-  // rebuilds refreshData on every render.
-  const refreshDelayingTransactions = useMemo(() => transactions.filter(delaysCometRefresh), [transactions]);
-  const { waitFor } = useWaiter<Transaction[]>(refreshDelayingTransactions);
-  const marketRef = useRef(marketState);
-  const accountRef = useRef(web3.read.account);
-  accountRef.current = web3.read.account;
+  const market = marketState[1];
 
-  // When network is changed, immediately set state to loading and update the chainIdRef
-  useEffect(() => {
-    const state: CometState = [StateType.Loading, undefined];
-    setState(state);
-    marketRef.current = marketState;
-  }, [marketState[1]?.marketAddress, marketState[1]?.chainInformation.chainId]);
+  const { account, chainId, provider } = web3.read;
 
-  const refreshData = useCallback(
-    async (account?: string) => {
-      const marketStateData = marketState[1];
+  const isReadable = market !== undefined && provider !== undefined && chainId === market.chainInformation.chainId;
 
-      if (
-        !!marketStateData &&
-        web3.read.provider !== undefined &&
-        web3.read.chainId === marketStateData?.chainInformation.chainId
-      ) {
-        let newState: CometState;
-        if (account) {
-          const cometResponse = await queryCometDataWithAccount(
-            web3.read.provider.connection,
-            marketStateData,
+  const marketId = market && `${market.chainInformation.chainId}:${market.marketAddress}`;
+
+  // The state carries the rewards APRs, so the rewards are in the key and new ones read it again
+  const { data, refetch } = useQuery({
+    queryKey: ['cometState', marketId, account, rewards],
+    queryFn: isReadable
+      ? async () => {
+          let state: CometState;
+
+          if (account) {
+            const cometResponse = await queryCometDataWithAccount(provider.connection, market, account);
+
+            state = formatCometStateHydrated(cometResponse, market, rewards);
+
+            const ethcallProvider = new Provider(provider, market.chainInformation.chainId);
+
+            await maybeHydrateStEthCollateral(state, market, account, ethcallProvider);
+          } else {
+            const cometResponse = await queryCometData(provider.connection, market);
+
+            state = formatCometStateNoWallet(cometResponse, market, rewards);
+          }
+          // Hide legacy collateral assets per Comet (Linear COM-18). A removed asset is still shown when the
+          // account holds a positive collateral balance of it, so existing positions remain visible and withdrawable.
+          state[1].collateralAssets = state[1].collateralAssets.filter((asset) => {
+            const balance = 'balance' in asset ? (asset.balance as bigint) : 0n;
+            return shouldKeepCollateralAsset(
+              market.chainInformation.chainId,
+              market.baseAsset.symbol,
+              asset.symbol,
+              balance
+            );
+          });
+          // The app keeps this state across an account switch until the next read arrives, so it
+          // carries the market and account it was read for.
+          recordCometStateSource(
+            state,
+            { chainId: market.chainInformation.chainId, cometAddress: market.marketAddress },
             account
           );
-          newState = formatCometStateHydrated(cometResponse, marketStateData, rewards);
-          const ethcallProvider = new Provider(web3.read.provider, marketStateData.chainInformation.chainId);
-          await maybeHydrateStEthCollateral(newState, marketStateData, account, ethcallProvider);
-        } else {
-          const cometResponse = await queryCometData(web3.read.provider.connection, marketStateData);
-          newState = formatCometStateNoWallet(cometResponse, marketStateData, rewards);
+          return state;
         }
-        // The app keeps this state across an account switch until the next read arrives, so it
-        // carries the market and account it was read for.
-        recordCometStateSource(
-          newState,
-          { chainId: marketStateData.chainInformation.chainId, cometAddress: marketStateData.marketAddress },
-          account
-        );
+      : skipToken,
+    refetchInterval: REFRESH_INTERVAL,
+    // Each read's state object carries its source record, so it is kept as the read made it
+    structuralSharing: false,
+  });
 
-        // Only update state if the market has not changed since the start of this callback
-        // We compare to a ref because the `marketState` in the callback can be stale
-        const requestedMarketAddress = marketState[1]?.marketAddress;
-        if (requestedMarketAddress === marketRef.current[1]?.marketAddress) {
-          waitFor(
-            (delayingTransactions) => delayingTransactions.length === 0,
-            async () => {
-              // The update can be held back until transactions settle, and the user can pick
-              // another market or account meanwhile, so both are checked again when it is applied.
-              if (requestedMarketAddress === marketRef.current[1]?.marketAddress && account === accountRef.current) {
-                setState(newState);
-              }
-            },
-            refreshDelayingTransactions
-          );
-        }
-      }
-    },
-    [
-      web3.read.chainId,
-      web3.read.provider,
-      marketState[1]?.marketAddress,
-      marketState[1]?.chainInformation.chainId,
-      refreshDelayingTransactions,
-      rewards
-    ]
-  );
+  // The refresh barrier: while a transaction that delays refreshes is pending, the shown state stays as it
+  // was. A new market shows as loading at once, and a new account keeps the old state until its own read.
+  const isDelayed = transactions.some(delaysCometRefresh);
 
+  // A read made while transactions were pending can predate them, so the state is read again once they settle
   useEffect(() => {
-    const intervalId = setInterval(() => refreshData(web3.read.account), REFRESH_INTERVAL);
-
-    // This part is tricky. On the initial page load, if the user's account details has loaded, then we immediately
-    // get the selected market data, cache the sleuth query w/ the account param, and let useCometState re-use
-    // the account-specific sleuth query results.
-    //
-    // But otherwise if the user's account details has not loaded yet (which is almost always going to happen first
-    // since loading web3 context is async), then wait a little bit of time (0.5 sec) for the web3 context to load in,
-    // before deciding making the sleuth call, ideally with their account as a param.
-    // 0.5 seconds is almost always enough (and helps provide the caching we're interested in), and if the web3 context
-    // still hasn't loaded in, it's likely the user is simply not logged in.
-    if (web3.read.account) {
-      refreshData(web3.read.account);
-    } else {
-      const timeoutId = setTimeout(() => refreshData(web3.read.account), 500);
-      // If the account does happen to load in, this effect's dependencies changes, and the timeout is invalidated,
-      // which is good to prevent duplicate calls.
-      return () => {
-        clearInterval(intervalId);
-        clearInterval(timeoutId);
-      };
+    if (!isDelayed && isReadable) {
+      refetch();
     }
-    return () => clearInterval(intervalId);
-  }, [web3.read.account, refreshData]);
+  }, [isDelayed]);
 
-  /**
-   * Hide legacy collateral assets per Comet (Linear COM-18). A removed asset is
-   * still shown when the connected user holds a positive collateral balance of it,
-   * so existing positions remain visible and withdrawable.
-   */
-  {
-    const market = marketState[1];
-    const [, marketStateWithCollaterals] = state;
+  const [shown, setShown] = useState<{ marketId?: string; state: CometState }>({ marketId, state: LOADING });
 
-    if (market && marketStateWithCollaterals) {
-      const { chainId } = market.chainInformation;
-      const baseSymbol = market.baseAsset.symbol;
-      marketStateWithCollaterals.collateralAssets = marketStateWithCollaterals.collateralAssets.filter((asset) => {
-        const balance = 'balance' in asset ? (asset.balance as bigint) : 0n;
-        return shouldKeepCollateralAsset(chainId, baseSymbol, asset.symbol, balance);
-      });
-    }
+  const freshState = isDelayed ? undefined : data;
+
+  if (shown.marketId !== marketId || (freshState && freshState !== shown.state)) {
+    setShown({ marketId, state: freshState ?? LOADING });
   }
 
-  return state;
+  return shown.state;
 }
 
 const QUERY_WITH_ACCOUNT = Sleuth.querySol(CometQuery, { queryFunctionName: 'queryWithAccount' });
