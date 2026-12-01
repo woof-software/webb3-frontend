@@ -1,4 +1,5 @@
 import { JsonRpcProvider } from '@ethersproject/providers';
+import { notifyManager } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { BigNumber } from 'ethers';
 
@@ -11,6 +12,10 @@ import { MarketData, MarketDataState, RewardsState, StateType, Transaction, Tran
 
 import { mockMarket } from '../mocks/mockMarket';
 import { mockWeb3NoWallet } from '../mocks/mockWeb3';
+import { queryWrapper } from '../mocks/queryWrapper';
+
+// React Query delivers results on a timer by default, and these tests check the state right after a read settles
+notifyManager.setScheduler((callback) => callback());
 
 // uuid ships ESM only, which Jest does not load here.
 jest.mock('uuid', () => ({ v4: () => 'transaction' }));
@@ -94,6 +99,7 @@ type Props = { market: MarketDataState; transactions: Transaction[] };
 function renderCometState(initialProps: Props) {
   return renderHook(({ market, transactions }: Props) => useCometState(WEB3, market, transactions, REWARDS), {
     initialProps,
+    wrapper: queryWrapper(),
   });
 }
 
