@@ -58,7 +58,6 @@ export function useCometState(
   // The state carries the rewards APRs, so the rewards are in the key and new ones read it again
   const { data, refetch } = useQuery({
     queryKey: ['cometState', marketId, account, rewards],
-    queryKeyHashFn: (key) => JSON.stringify(key, (_, value) => (typeof value === 'bigint' ? value.toString() : value)),
     queryFn: isReadable
       ? async () => {
           let state: CometState;

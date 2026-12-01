@@ -23,6 +23,7 @@ import {
   MarketHistoricalBucket,
   MarketState,
   ProtocolAndMarketsState,
+  RewardsState,
   StateType,
   TokenWithMarketState,
   V3MarketApiBucket
@@ -36,39 +37,26 @@ export function useMarketsState(web3: Web3, marketState: MarketDataState): Marke
   const provider = web3.read.provider;
   const market = marketState[0] === StateType.Hydrated ? marketState[1] : undefined;
 
+  const marketId = market && `${market.chainInformation.chainId}:${market.marketAddress}`;
+
   const { data = [StateType.Loading] } = useQuery({
-    // The type is in the key, so a market refetches once its config loads
-    queryKey: ['marketState', market?.chainInformation.chainId, market?.marketAddress, market?.type],
-    queryFn: provider && market ? () => getState(provider, market) : skipToken,
+    // The type is in the key, so a market refetches once its config loads. The state carries the rewards
+    // APRs, so the rewards are in the key too and new ones read it again.
+    queryKey: ['marketState', marketId, market?.type, rewardsState],
+    queryFn: provider && market ? () => getState(provider, market, rewardsState) : skipToken,
+    // New rewards keep the market's state on screen until it is read again, another market starts from loading
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === marketId ? previous : undefined),
     refetchInterval: MARKETS_REFRESH_INTERVAL,
   });
 
-  const [stateType, protocolState] = data;
-
-  if (stateType === StateType.Loading || !market) {
-    return [StateType.Loading];
-  }
-
-  if (protocolState.type !== 'ProtocolAndMarketState') {
-    return [stateType, protocolState];
-  }
-
-  const { baseAsset, totalBaseSupplyUsd, totalBorrow } = protocolState;
-
-  const totalBorrowUsd = (totalBorrow * baseAsset.baseAssetPriceInDollars) / 10n ** BigInt(baseAsset.decimals);
-
-  return [
-    stateType,
-    {
-      ...protocolState,
-      ...getMarketRewardsAPRs(market, rewardsState, totalBaseSupplyUsd, totalBorrowUsd),
-      isRewardsLoading: rewardsState[0] === StateType.Loading,
-    },
-  ];
+  return data;
 }
 
-// Rewards APRs are left at 0 here and applied by the hook, so new rewards don't refetch the market
-const getState = async (rawProvider: JsonRpcProvider, market: MarketData | MarketDataLoaded): Promise<MarketState> => {
+const getState = async (
+  rawProvider: JsonRpcProvider,
+  market: MarketData | MarketDataLoaded,
+  rewardsState: RewardsState
+): Promise<MarketState> => {
   if (isV2Market(market)) {
     return getV2State();
   }
@@ -233,6 +221,8 @@ const getState = async (rawProvider: JsonRpcProvider, market: MarketData | Marke
 
   const totalSupplyValueInDollars = (totalSupply * baseAssetWithState.baseAssetPriceInDollars) / 10n ** BigInt(baseAssetWithState.decimals);
 
+  const totalBorrowValueInDollars = (totalBorrow * baseAssetWithState.baseAssetPriceInDollars) / 10n ** BigInt(baseAssetWithState.decimals);
+
   const state: ProtocolAndMarketsState = {
     baseAsset: baseAssetWithState,
     borrowRates,
@@ -250,8 +240,8 @@ const getState = async (rawProvider: JsonRpcProvider, market: MarketData | Marke
     type: 'ProtocolAndMarketState',
     borrowAPR: borrowAPR,
     earnAPR: earnAPR,
-    borrowRewardsAPR: 0n,
-    supplyRewardsAPR: 0n,
+    ...getMarketRewardsAPRs(market, rewardsState, totalSupplyValueInDollars, totalBorrowValueInDollars),
+    isRewardsLoading: rewardsState[0] === StateType.Loading,
   };
   return [StateType.Hydrated, state];
 };
