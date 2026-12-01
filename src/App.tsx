@@ -65,7 +65,10 @@ function App({ Component, pageProps }: any) {
 
   // Settled transactions change the rewards and the history, so both refresh once none are pending
   useEffect(() => {
-    if (hasPendingTransactions) return;
+    if (hasPendingTransactions) {
+      return;
+    }
+
     queryClient.invalidateQueries({ queryKey: [REWARDS_QUERY_KEY] });
     queryClient.invalidateQueries({ queryKey: [TRANSACTION_HISTORY_QUERY_KEY] });
   }, [hasPendingTransactions]);

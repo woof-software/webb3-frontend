@@ -99,7 +99,9 @@ export function useWrappedPosition({
     queryKey,
     queryFn: isReadable
       ? async () => {
-          if (minBlock !== undefined) await waitForBlock(provider, minBlock, blockWait);
+          if (minBlock !== undefined) {
+            await waitForBlock(provider, minBlock, blockWait);
+          }
           return read(provider, market, account).catch((error) => {
             console.error('Wrapped position read failed:', error);
             throw error;
@@ -121,12 +123,16 @@ export function useWrappedPosition({
 
     lastRefreshToken.current = refreshToken;
 
-    if (readKey === undefined) return;
+    if (readKey === undefined) {
+      return;
+    }
 
     const isReading = queryClient.isFetching({ queryKey, exact: true }) > 0;
 
     refetch({ cancelRefetch: false }).then(() => {
-      if (isReading) refetch({ cancelRefetch: false });
+      if (isReading) {
+        refetch({ cancelRefetch: false });
+      }
     });
   }, [refreshToken]);
 
