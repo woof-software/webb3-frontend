@@ -67,7 +67,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24'
+          node-version: '22.22.0' # before checkout, so no package.json yet: keep equal to volta.node
 
       - name: Install Yarn
         run: npm install --global yarn@1.22.18
@@ -122,7 +122,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24'
+          node-version-file: package.json
 
       - name: Install trusted publishing dependencies
         run: |
