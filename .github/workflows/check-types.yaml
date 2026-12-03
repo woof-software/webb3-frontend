@@ -30,3 +30,9 @@ jobs:
 
       - name: Check linting
         run: yarn lint
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium-headless-shell
+
+      - name: Run tests
+        run: yarn test
