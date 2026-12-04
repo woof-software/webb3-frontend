@@ -83,7 +83,7 @@ const getState = async (rawProvider: JsonRpcProvider, market: MarketData | Marke
 
   if (market.type === 'MarketData') return [StateType.Loading];
 
-  const provider = new StaticJsonRpcProvider(rawProvider.connection);
+  const provider = new StaticJsonRpcProvider(rawProvider.connection, market.chainInformation.chainId);
   const ethcallProvider = new Provider(provider, market.chainInformation.chainId);
 
   const cometContract = new Contract(market.marketAddress, Comet);
