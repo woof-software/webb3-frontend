@@ -1676,7 +1676,10 @@ describe('useWriteWrappedState', () => {
       });
       await waitFor(() => expect(result.current.action.state.phase).toBe('review'));
       act(() => result.current.action.confirm());
-      await waitFor(() => expect(requests).toHaveLength(1));
+      await waitFor(() => {
+        expect(requests).toHaveLength(1);
+        expect(stepStatuses(result)).toEqual(['awaiting-signature']);
+      });
 
       // The manager asks the wallet to send, as the real one does, and reports the hash it returned.
       let hash = '';
