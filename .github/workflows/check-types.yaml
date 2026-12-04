@@ -8,19 +8,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2
 
       - name: Install Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3
         with:
-          node-version: '25'
+          node-version-file: package.json
           corepack: true
 
       - name: Enable Corepack
         run: corepack enable
 
       - name: Install packages
-        run: yarn install
+        run: yarn install --frozen-lockfile
 
       - name: Enumerate
         run: find src
@@ -30,3 +30,9 @@ jobs:
 
       - name: Check linting
         run: yarn lint
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium-headless-shell
+
+      - name: Run tests
+        run: yarn test
