@@ -54,8 +54,8 @@ async function getState(
   extensions: Extension[],
   accountAddress: string
 ): Promise<ExtensionsEnableState> {
-  const provider = new StaticJsonRpcProvider(rawProvider.connection);
   const chainId = marketData?.chainInformation.chainId;
+  const provider = new StaticJsonRpcProvider(rawProvider.connection, chainId);
   const ethcallProvider = new Provider(provider, chainId);
 
   // Contract address for the V3 market.
