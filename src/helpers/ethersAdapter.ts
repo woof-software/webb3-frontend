@@ -11,7 +11,7 @@ export function clientToProvider(client: Client<Transport, Chain>) {
     name: chain.name,
     ensAddress: chain.contracts?.ensRegistry?.address,
   };
-  return new providers.JsonRpcProvider(transport.url, network);
+  return new providers.StaticJsonRpcProvider(transport.url, network);
 }
 
 export function useEthersProvider({ chainId }: { chainId?: number | undefined } = {}) {

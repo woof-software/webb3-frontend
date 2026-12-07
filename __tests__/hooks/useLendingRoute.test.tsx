@@ -104,17 +104,17 @@ type ChainState = {
 
 /**
  * A stand-in for the configured chain's public provider. Every validation starts with one
- * `getNetwork()`, and each returns a promise the test releases, so the test decides the order
+ * `eth_chainId` request, and each returns a promise the test releases, so the test decides the order
  * in which rounds finish.
  */
 function chainProvider(state: ChainState = {}) {
   const rounds: (() => void)[] = [];
   const bases = new Set([USDC_ADDRESS.toLowerCase(), USDT_ADDRESS.toLowerCase()]);
   const provider = {
-    getNetwork: jest.fn(
+    send: jest.fn(
       () =>
         new Promise((resolve) => {
-          rounds.push(() => resolve({ chainId: state.chainId ?? 1, name: 'homestead' }));
+          rounds.push(() => resolve(`0x${(state.chainId ?? 1).toString(16)}`));
         }),
     ),
     call: jest.fn(async ({ to, data }: { to: string; data: string }) => {
@@ -280,7 +280,7 @@ describe('useLendingRoute', () => {
       expect(route.deposit).toEqual(blocked('missing-mapping'));
       expect(route.exit).toEqual(blocked('missing-mapping'));
       expect(chain.provider.call).not.toHaveBeenCalled();
-      expect(chain.provider.getNetwork).not.toHaveBeenCalled();
+      expect(chain.provider.send).not.toHaveBeenCalled();
     });
 
     it('loading', async () => {
@@ -544,6 +544,6 @@ describe('useLendingRoute', () => {
     setSession({ connectorId: 'io.metamask' });
     const { result } = renderRoute(USDC_MARKET, OPEN_REGISTRY);
     expect(result.current).toEqual({ kind: 'standard', writes: ELIGIBLE });
-    expect(chain.provider.getNetwork).not.toHaveBeenCalled();
+    expect(chain.provider.send).not.toHaveBeenCalled();
   });
 });

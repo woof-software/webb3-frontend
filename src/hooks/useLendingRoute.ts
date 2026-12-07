@@ -26,7 +26,7 @@ import {
 } from '@helpers/lendingRoute';
 import { MarketData, MarketDataLoaded } from '@types';
 
-export type ValidationProvider = Pick<JsonRpcProvider, 'call' | 'getNetwork'>;
+export type ValidationProvider = Pick<JsonRpcProvider, 'call' | 'send'>;
 
 const wrapperInterface = new Interface(WrappedCometAbi);
 const factoryInterface = new Interface(WrappedCometFactoryAbi);
@@ -64,8 +64,12 @@ export async function validateWrappedMarket(
   const factoryAddress = WRAPPER_FACTORY_BY_CHAIN_ID[market.chainId];
   if (factoryAddress === undefined) return 'failed';
   try {
-    const network = await provider.getNetwork();
-    if (network.chainId !== market.chainId) return 'failed';
+    // The provider has a fixed network, so getNetwork() would not ask the node.
+    const chainId = Number(await provider.send('eth_chainId', []));
+
+    if (chainId !== market.chainId) {
+      return 'failed';
+    }
 
     const [canonicalWrapper, asset, shareDecimals, baseToken, baseDecimals] = await Promise.all([
       readAddress(provider, factoryInterface, factoryAddress, 'getWrapper', [market.cometAddress]),
