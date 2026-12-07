@@ -175,7 +175,7 @@ test.describe('a direct Comet supply beside a wrapped position, on Anchorage', {
 
     // Shown: the two together, and the notice of the direct part, in the masthead's existing notice slot.
     await expect(notice(page)).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: /^3(49|50)\s*\.\d{4}$/ })).toBeVisible({
+    await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: /^3(49|50)(\.\d{1,4})?$/ })).toBeVisible({
       timeout: 60_000,
     });
     await expect(page.locator('.wrapped-position-panel')).toHaveCount(0);

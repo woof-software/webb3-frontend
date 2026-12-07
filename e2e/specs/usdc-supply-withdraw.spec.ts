@@ -112,7 +112,7 @@ test.describe('Ethereum USDC through the app UI', { tag: ['@AC3', '@AC4', '@AC8'
     within(await usdcBalance(fork, account, supplyReceipt.blockNumber), FUNDED - SUPPLY, USDC_TOLERANCE);
     // The UI shows the position from the fork: 99.999999 USDC, shown to four places.
     await expect(page.getByRole('paragraph').filter({ hasText: /^Supplying$/ })).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: /^100\s*\.0000$/ })).toBeVisible({
+    await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: /^(100|99\.9999)$/ })).toBeVisible({
       timeout: 60_000,
     });
 
@@ -139,7 +139,7 @@ test.describe('Ethereum USDC through the app UI', { tag: ['@AC3', '@AC4', '@AC8'
     within(afterWithdraw.balance, presentValueOf(expectedAfterWithdraw, afterWithdraw.supplyIndex), COMET_TOLERANCE);
     expect(await usdcAllowance(fork, account, withdrawReceipt.blockNumber)).toBe(MAX_UINT256 - SUPPLY);
     within(await usdcBalance(fork, account, withdrawReceipt.blockNumber), FUNDED - SUPPLY + WITHDRAW, USDC_TOLERANCE);
-    await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: /^60\s*\.0000$/ })).toBeVisible({
+    await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: /^(60|59\.9999)$/ })).toBeVisible({
       timeout: 60_000,
     });
 

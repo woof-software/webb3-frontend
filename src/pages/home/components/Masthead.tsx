@@ -11,16 +11,9 @@ import NetRatesTooltip, {
 } from '@components/Tooltips/NetRatesTooltip';
 import { useCurrencyContext } from '@contexts/CurrencyContext';
 import { sanitizedAmountForAction } from '@helpers/actions';
+import * as Format from '@helpers/format';
 import { InstitutionalWhitelistStatus } from '@helpers/institutionalWhitelist';
-import {
-  displayValue,
-  formatRateFactor,
-  formatTokenBalance,
-  formatValueInDollars,
-  getValueInDollars,
-  PRICE_PRECISION,
-  shouldShowValueInBaseAsset,
-} from '@helpers/numbers';
+import { getValueInDollars, PRICE_PRECISION, shouldShowValueInBaseAsset } from '@helpers/numbers';
 import { getWrappedPositionValueInDollars } from '@helpers/wrappedPositions';
 import { Theme } from '@hooks/useThemeManager';
 import {
@@ -206,28 +199,9 @@ function getContent(state: MastheadState): Content {
         </button>
       </div>
     );
-    // TODO: Refactor formatTokenBalance & getTokenValue
-    const [wholeNumberBalanceValue, fractionalNumberBalanceValue] = formatTokenBalance(
-      PRICE_PRECISION,
-      0n,
-      currency === Currency.USD ? true : false,
-      currency
-    ).split('.');
-    const [wholeNumberBalance, fractionalNumberBalance] = `${formatTokenBalance(
-      4,
-      0n,
-      counterCurrency === Currency.USD ? true : false,
-      counterCurrency
-    )}`.split('.');
-
     return {
-      balanceValue: (
-        <BalanceValue
-          wholeNumberBalanceValue={wholeNumberBalanceValue}
-          fractionalNumberBalanceValue={fractionalNumberBalanceValue}
-        />
-      ),
-      balance: <Balance wholeNumberBalance={wholeNumberBalance} fractionalNumberBalance={fractionalNumberBalance} />,
+      balanceValue: <BalanceValue value={currency === Currency.USD ? '$0' : '0'} />,
+      balance: <Balance value={counterCurrency === Currency.USD ? '$0' : '0'} />,
       balanceOverview,
       buttons,
       ratesDetail: null,
@@ -291,10 +265,10 @@ function getContent(state: MastheadState): Content {
   let wrappedSupplyApartText: string | undefined;
   if (wrappedSupplyApart > 0n) {
     wrappedSupplyApartText = shouldShowValueInBaseAsset(symbol as Currency, currency)
-      ? `${displayValue(baseAsset.decimals, wrappedSupplyApart)} ${symbol}`
-      : formatValueInDollars(
-          baseAsset.decimals,
-          getWrappedPositionValueInDollars(wrappedSupplyApart, baseAsset.baseAssetPriceInDollars, symbol)
+      ? `${Format.amount(wrappedSupplyApart, baseAsset.decimals, { view: 'standard' })} ${symbol}`
+      : Format.usd(
+          getWrappedPositionValueInDollars(wrappedSupplyApart, baseAsset.baseAssetPriceInDollars, symbol),
+          baseAsset.decimals
         );
   }
   const noticeElement = notice !== undefined && (
@@ -343,25 +317,18 @@ function getContent(state: MastheadState): Content {
   // BORROW POSITION
   if (baseAssetToUse.balance < 0n) {
     const borrowBalance = -baseAssetToUse.balance;
-    const baseAssetDenominatedForBigNumber = shouldShowValueInBaseAsset(symbol as Currency, currency);
-    let valueBasedOnCurrency;
-    let valueBasedOnCounterCurrency;
-    if (baseAssetDenominatedForBigNumber) {
-      valueBasedOnCurrency = displayValue(baseAssetToUse.decimals, borrowBalance);
-      // the smaller number display in $
-      const valueToUseForCounterCurrency = getValueInDollars(baseAssetToUse.price * borrowBalance, baseAssetToUse);
-      valueBasedOnCounterCurrency = formatValueInDollars(
-        baseAssetToUse.decimals + PRICE_PRECISION,
-        valueToUseForCounterCurrency
-      );
-    } else {
-      const valueToUse = getValueInDollars(baseAssetToUse.price * borrowBalance, baseAssetToUse);
-      valueBasedOnCurrency = formatValueInDollars(baseAssetToUse.decimals + PRICE_PRECISION, valueToUse);
-      // the smaller number display in base asset
-      valueBasedOnCounterCurrency = displayValue(baseAssetToUse.decimals, borrowBalance);
+    const amountText = Format.amount(borrowBalance, baseAssetToUse.decimals, { view: 'standard', roundUp: true });
+    const usdText = Format.usd(
+      getValueInDollars(baseAssetToUse.price * borrowBalance, baseAssetToUse),
+      baseAssetToUse.decimals + PRICE_PRECISION,
+      { roundUp: true }
+    );
+    let valueBasedOnCurrency = usdText;
+    let valueBasedOnCounterCurrency = amountText;
+    if (shouldShowValueInBaseAsset(symbol as Currency, currency)) {
+      valueBasedOnCurrency = amountText;
+      valueBasedOnCounterCurrency = usdText;
     }
-    const [wholeNumberBalanceValue, fractionalNumberBalanceValue] = valueBasedOnCurrency.split('.');
-    const [wholeNumberBalance, fractionalNumberBalance] = valueBasedOnCounterCurrency.split('.');
 
     const borrowActionIndex = actions.findIndex((action) => action[0] === ActionType.Borrow);
     const pendingBorrowAction = pendingAction !== undefined && pendingAction[0] === ActionType.Borrow;
@@ -388,7 +355,7 @@ function getContent(state: MastheadState): Content {
           <div className="masthead__overview-details" onClick={() => setRatesDetailActive(true)}>
             <span className="meta text-color--3"> &#64; </span>
             <div className="masthead__overview-details__net-rate">
-              <span className="meta">{formatRateFactor(borrowAPR - (borrowRewardsAPR || 0n))} Net APR</span>
+              <span className="meta">{Format.rate(borrowAPR - (borrowRewardsAPR || 0n))} Net APR</span>
               <HoverUnder className="hover-under" long={true} theme={theme} />
             </div>
           </div>
@@ -434,7 +401,7 @@ function getContent(state: MastheadState): Content {
         actions.slice(0, supplyActionIndex),
         supplyAction
       );
-      const formattedAmount = formatTokenBalance(asset.decimals, amount, true);
+      const formattedAmount = Format.amount(amount, asset.decimals);
       supplyOrWithdrawButton = (
         <button
           className="button button--large button--supply button--deselected"
@@ -467,7 +434,7 @@ function getContent(state: MastheadState): Content {
         actions.slice(0, withdrawActionIndex),
         withdrawAction
       );
-      const formattedAmount = formatTokenBalance(asset.decimals, amount, true);
+      const formattedAmount = Format.amount(amount, asset.decimals);
       supplyOrWithdrawButton = (
         <button
           className="button button--large button--supply button--deselected"
@@ -504,7 +471,7 @@ function getContent(state: MastheadState): Content {
         actions.slice(0, repayActionIndex),
         repayAction
       );
-      const formattedAmount = formatTokenBalance(asset.decimals, amount, true);
+      const formattedAmount = Format.amount(amount, asset.decimals);
 
       buttons = (
         <>
@@ -563,7 +530,7 @@ function getContent(state: MastheadState): Content {
         actions.slice(0, borrowActionIndex),
         borrowAction
       );
-      const formattedAmount = formatTokenBalance(asset.decimals, amount, true);
+      const formattedAmount = Format.amount(amount, asset.decimals);
 
       buttons = (
         <>
@@ -591,15 +558,8 @@ function getContent(state: MastheadState): Content {
 
     return {
       balanceOverview,
-      balanceValue: (
-        <BalanceValue
-          wholeNumberBalanceValue={wholeNumberBalanceValue}
-          fractionalNumberBalanceValue={fractionalNumberBalanceValue}
-        ></BalanceValue>
-      ),
-      balance: (
-        <Balance wholeNumberBalance={wholeNumberBalance} fractionalNumberBalance={fractionalNumberBalance}></Balance>
-      ),
+      balanceValue: <BalanceValue value={valueBasedOnCurrency} />,
+      balance: <Balance value={valueBasedOnCounterCurrency} />,
       // The headline shows the borrow without subtracting the wrapped supply.
       wrappedSupply: wrappedSupplyApartText !== undefined && (
         <p className="meta text-color--3">{`Plus ${wrappedSupplyApartText} supplied through the wrapper`}</p>
@@ -616,24 +576,18 @@ function getContent(state: MastheadState): Content {
   }
   // SUPPLY POSITION OR NO BALANCE
   else {
-    const baseAssetDenominatedForBigNumber = shouldShowValueInBaseAsset(symbol as Currency, currency);
-    let currencyValue;
-    let valueBasedOnCounterCurrency;
-    if (baseAssetDenominatedForBigNumber) {
-      currencyValue = displayValue(baseAssetToUse.decimals, baseAssetToUse.balance);
-      const valueToUseForCounterCurrency = getValueInDollars(baseAssetToUse.price * baseAssetToUse.balance, baseAsset);
-      valueBasedOnCounterCurrency = formatValueInDollars(
-        baseAssetToUse.decimals + PRICE_PRECISION,
-        valueToUseForCounterCurrency
-      );
-    } else {
-      const valueToUse = getValueInDollars(baseAssetToUse.price * baseAssetToUse.balance, baseAsset);
-      currencyValue = formatValueInDollars(baseAssetToUse.decimals + PRICE_PRECISION, valueToUse);
-      valueBasedOnCounterCurrency = displayValue(baseAssetToUse.decimals, baseAssetToUse.balance);
+    const amountText = Format.amount(baseAssetToUse.balance, baseAssetToUse.decimals, { view: 'standard' });
+    const usdText = Format.usd(
+      getValueInDollars(baseAssetToUse.price * baseAssetToUse.balance, baseAsset),
+      baseAssetToUse.decimals + PRICE_PRECISION
+    );
+    let currencyValue = usdText;
+    let valueBasedOnCounterCurrency = amountText;
+    if (shouldShowValueInBaseAsset(symbol as Currency, currency)) {
+      currencyValue = amountText;
+      valueBasedOnCounterCurrency = usdText;
     }
     // TODO with the toggle the Big Number and small number are the same logic, refactor naming of BalanceValue and Balance
-    const [wholeNumberBalanceValue, fractionalNumberBalanceValue] = currencyValue.split('.');
-    const [wholeNumberBalance, fractionalNumberBalance] = valueBasedOnCounterCurrency.split('.');
 
     const hasActions = actions.length > 0;
     const supplyActionIndex = actions.findIndex((action) => action[0] === ActionType.Supply);
@@ -672,7 +626,7 @@ function getContent(state: MastheadState): Content {
               <span className="meta text-color--3"> &#64; </span>
               <div className="masthead__overview-details__net-rate">
                 <span className="meta">
-                  {formatRateFactor(earnAPR + (earnRewardsAPR || 0n))} {netRateLabel}
+                  {Format.rate(earnAPR + (earnRewardsAPR || 0n))} {netRateLabel}
                 </span>
                 <HoverUnder className="hover-under" long={true} theme={theme} />
               </div>
@@ -721,7 +675,7 @@ function getContent(state: MastheadState): Content {
         actions.slice(0, repayActionIndex),
         repayAction
       );
-      const formattedAmount = formatTokenBalance(asset.decimals, amount, true);
+      const formattedAmount = Format.amount(amount, asset.decimals);
       repayBorrowOrWithdrawButton = (
         <button
           className="button button--large button--borrow button--deselected"
@@ -754,7 +708,7 @@ function getContent(state: MastheadState): Content {
         actions.slice(0, borrowActionIndex),
         borrowAction
       );
-      const formattedAmount = formatTokenBalance(asset.decimals, amount, true);
+      const formattedAmount = Format.amount(amount, asset.decimals);
 
       repayBorrowOrWithdrawButton = (
         <button
@@ -823,7 +777,7 @@ function getContent(state: MastheadState): Content {
         actions.slice(0, withdrawActionIndex),
         withdrawAction
       );
-      const formattedAmount = formatTokenBalance(asset.decimals, amount, true);
+      const formattedAmount = Format.amount(amount, asset.decimals);
       buttons = (
         <button
           className="button button--large button--supply"
@@ -869,7 +823,7 @@ function getContent(state: MastheadState): Content {
         actions.slice(0, supplyActionIndex),
         supplyAction
       );
-      const formattedAmount = formatTokenBalance(asset.decimals, amount, true);
+      const formattedAmount = Format.amount(amount, asset.decimals);
 
       buttons = (
         <button
@@ -895,13 +849,8 @@ function getContent(state: MastheadState): Content {
 
     return {
       balanceOverview,
-      balanceValue: (
-        <BalanceValue
-          wholeNumberBalanceValue={wholeNumberBalanceValue}
-          fractionalNumberBalanceValue={fractionalNumberBalanceValue}
-        ></BalanceValue>
-      ),
-      balance: <Balance wholeNumberBalance={wholeNumberBalance} fractionalNumberBalance={fractionalNumberBalance} />,
+      balanceValue: <BalanceValue value={currencyValue} />,
+      balance: <Balance value={valueBasedOnCounterCurrency} />,
       notice: noticeElement,
       buttons,
       utilizationMeterState,

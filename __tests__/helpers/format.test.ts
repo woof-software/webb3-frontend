@@ -1,4 +1,5 @@
 import * as Format from '@helpers/format';
+import { Currency } from '@types';
 
 describe('Format.amount', () => {
   it.each([
@@ -52,6 +53,14 @@ describe('Format.usd', () => {
 
   it('keeps the full value in the standard view', () => {
     expect(Format.usd(10_450_000_000_000n, 8, { view: 'standard' })).toBe('$104,500.00');
+  });
+});
+
+describe('Format.inCurrency', () => {
+  it('formats USD as a dollar value and other currencies as an amount with the symbol', () => {
+    expect(Format.inCurrency(10_450_000_000_000n, 8, Currency.USD)).toBe('$104.5K');
+    expect(Format.inCurrency(1_250_000_000n, 6, Currency.WETH)).toBe('1,250 WETH');
+    expect(Format.inCurrency(1_250_000_001n, 6, Currency.WETH, { roundUp: true })).toBe('1,250.01 WETH');
   });
 });
 

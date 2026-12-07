@@ -362,7 +362,7 @@ describe('the wrapped route through the normal form, queue and comparison', () =
     await user.click(formButton('Add Action'));
 
     expect(within(desktopQueue()).getByText('Withdraw USDC')).toBeInTheDocument();
-    expect(headline()).toHaveTextContent('0.00');
+    expect(headline()).toHaveTextContent('$0');
 
     await user.click(within(desktopQueue()).getByRole('button', { name: 'Submit Transaction' }));
 

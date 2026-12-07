@@ -1,5 +1,7 @@
 import { formatUnits } from '@ethersproject/units';
 
+import { Currency } from '@types';
+
 import { BASE_FACTOR, FACTOR_PRECISION, PRICE_PRECISION, PRICE_SCALE } from './numbers';
 
 /** `compact` (default) shortens values from 100K: 1.17M instead of 1,170,000. */
@@ -96,6 +98,25 @@ export const usd = (
   }
 
   return formatDecimal(value, decimals, options);
+};
+
+/**
+ * Formats a value in the selected currency: USD as usd(), any other currency as amount() with its symbol.
+ * @example
+ * inCurrency(125_000_000_000n, 8, Currency.USD) -> '$1,250.00'
+ * inCurrency(1_250_000_000n, 6, Currency.WETH) -> '1,250 WETH'
+ */
+export const inCurrency = (
+  value: bigint,
+  decimals: number,
+  currency: Currency,
+  options?: AmountOptions
+) => {
+  if (currency === Currency.USD) {
+    return usd(value, decimals, options);
+  }
+
+  return `${amount(value, decimals, options)} ${currency}`;
 };
 
 /**

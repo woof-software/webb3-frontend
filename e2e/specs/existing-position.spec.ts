@@ -49,7 +49,7 @@ test.describe('an existing position on an impersonated address', { tag: ['@AC3',
     await wallet.select(holder);
     await openApp(page);
     await connectAccount(page, wallet, holder);
-    await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: /^250\s*\.0000$/ })).toBeVisible({
+    await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: /^(250|249\.9999)$/ })).toBeVisible({
       timeout: 60_000,
     });
 
