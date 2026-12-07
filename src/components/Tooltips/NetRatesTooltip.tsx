@@ -1,7 +1,7 @@
 import BoostedSupplyRates from '@components/BoostedSupplyRates';
 import NetRatesGraph, { NetRatesGraphType } from '@components/NetRatesGraph';
+import * as Format from '@helpers/format';
 import { InstitutionalWhitelistStatus } from '@helpers/institutionalWhitelist';
-import { formatRateFactor } from '@helpers/numbers';
 
 export enum NetRatesTooltipView {
   Borrow = 'borrow',
@@ -68,7 +68,7 @@ const NetRatesTooltip = ({ borrowAPR, earnAPR, rewards, view }: NetRatesTooltipP
   const borrowGraph = (
     <div className="net-rates-tooltip__section">
       <label className="L2 label text-color--2">Net Borrow APR</label>
-      <p className="L2 body body--emphasized text-color--1">{formatRateFactor(netBorrowAPR)}</p>
+      <p className="L2 body body--emphasized text-color--1">{Format.rate(netBorrowAPR)}</p>
       {netBorrowRateGraph}
     </div>
   );
@@ -87,7 +87,7 @@ const NetRatesTooltip = ({ borrowAPR, earnAPR, rewards, view }: NetRatesTooltipP
     <div className="net-rates-tooltip__section">
       <label className="L2 label text-color--2">Net Supply APR</label>
       <p className="L2 body body--emphasized text-color--1">
-        {formatRateFactor(netSupplyAPR)}
+        {Format.rate(netSupplyAPR)}
       </p>
       {boostedBreakdown ?? netEarnRateGraph}
     </div>

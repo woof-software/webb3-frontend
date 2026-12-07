@@ -1,12 +1,6 @@
-import {
-  formatTokenBalance,
-  formatRateFactor,
-  getCapacity,
-  PRICE_PRECISION,
-  getTokenValue,
-  formatValue,
-  displayValue,
-} from '@helpers/numbers';
+import NumberWithMutedFraction from '@components/NumberWithMutedFraction';
+import * as Format from '@helpers/format';
+import { getCapacity, getTokenValue } from '@helpers/numbers';
 import { BaseAssetWithAccountState, Currency, TokenWithAccountState } from '@types';
 
 type UnwrappedAssetTooltipContentProps = {
@@ -22,23 +16,21 @@ const UnwrappedAssetTooltipContent = ({
   wrappedAsset,
   currency,
 }: UnwrappedAssetTooltipContentProps) => {
-  let price = displayValue(PRICE_PRECISION, asset.price);
-
   const assetWithAccountState = asset;
   const { symbol, baseAssetPriceInDollars } = baseAsset;
   const oraclePriceInDollars = getTokenValue(asset.price, currency, baseAssetPriceInDollars, symbol);
-  price = formatTokenBalance(PRICE_PRECISION, oraclePriceInDollars, false, currency);
+  const price = Format.price(oraclePriceInDollars, currency);
 
-  const walletBalance = formatValue(assetWithAccountState.decimals, assetWithAccountState.walletBalance);
+  const walletBalance = Format.amount(assetWithAccountState.walletBalance, assetWithAccountState.decimals);
 
   const rawBorrowPotential = getCapacity('borrow', baseAsset.decimals, baseAsset.price, baseAsset.symbol, [
     { ...assetWithAccountState, balance: assetWithAccountState.walletBalance },
   ]);
   const borrowPotentialValue = getTokenValue(rawBorrowPotential, currency, baseAssetPriceInDollars, symbol);
-  const borrowPotential = formatTokenBalance(baseAsset.decimals, borrowPotentialValue, false, currency);
+  const borrowPotential = Format.inCurrency(borrowPotentialValue, baseAsset.decimals, currency, { view: 'standard' });
 
   let wrappedAssetPrice = '';
-  let [exchangeRatewholeNumber, exchangeRatefractionalNumber] = ['1', '0000'];
+  let exchangeRate = '1';
   if (wrappedAsset !== undefined) {
     const wrappedAssetPriceInDollars = getTokenValue(
       wrappedAsset.price,
@@ -46,14 +38,12 @@ const UnwrappedAssetTooltipContent = ({
       baseAssetPriceInDollars,
       wrappedAsset.symbol
     );
-    wrappedAssetPrice = formatTokenBalance(PRICE_PRECISION, wrappedAssetPriceInDollars, false, currency);
+    wrappedAssetPrice = Format.price(wrappedAssetPriceInDollars, currency);
 
     // A reverting price feed prices the wrapped asset at 0, which would divide by zero
     const wstEthPerStEth =
       wrappedAsset.price && (asset.price * BigInt(10 ** wrappedAsset.decimals)) / wrappedAsset.price;
-    [exchangeRatewholeNumber, exchangeRatefractionalNumber] = displayValue(wrappedAsset.decimals, wstEthPerStEth).split(
-      '.'
-    );
+    exchangeRate = Format.amount(wstEthPerStEth, wrappedAsset.decimals, { view: 'standard' });
   }
 
   const getContent = () => (
@@ -67,10 +57,8 @@ const UnwrappedAssetTooltipContent = ({
         <dd>
           1&nbsp;
           <span className="text-color--3">{asset.symbol} =</span>
-          &nbsp;{exchangeRatewholeNumber}
-          <span className="text-color--3">
-            .{exchangeRatefractionalNumber} {wrappedAsset?.symbol}
-          </span>
+          &nbsp;<NumberWithMutedFraction value={exchangeRate} />
+          <span className="text-color--3"> {wrappedAsset?.symbol}</span>
         </dd>
       </div>
       <div className="tooltip__definition-list__item yield-bearing-asset-msg">
@@ -85,11 +73,11 @@ const UnwrappedAssetTooltipContent = ({
           </div>
           <div className="tooltip__definition-list__item">
             <dt>{wrappedAsset.symbol} Collateral Factor</dt>
-            <dd>{formatRateFactor(asset.collateralFactor, 0, 0)}</dd>
+            <dd>{Format.factor(asset.collateralFactor)}</dd>
           </div>
           <div className="tooltip__definition-list__item">
             <dt>{wrappedAsset.symbol} Liquidation Factor</dt>
-            <dd>{formatRateFactor(wrappedAsset.liquidateCollateralFactor, 0, 0)}</dd>
+            <dd>{Format.factor(wrappedAsset.liquidateCollateralFactor)}</dd>
           </div>
         </>
       )}

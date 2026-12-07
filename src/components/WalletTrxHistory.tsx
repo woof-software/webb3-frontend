@@ -1,6 +1,6 @@
 import { assetIconForAssetSymbol } from '@helpers/assets';
+import * as Format from '@helpers/format';
 import { getMarketDescriptors } from '@helpers/markets';
-import { formatUnitsWithTruncation } from '@helpers/numbers';
 import { getBlockExplorerUrlForTransactionHistory } from '@helpers/urls';
 import { useMarkets } from '@hooks/useMarkets';
 import { convertTransactionTypeToPassiveVerb, shortenAddress } from '@hooks/useTransactionHistory';
@@ -101,22 +101,20 @@ export const WalletTrxHistoryRow = ({ connectedAccount, trxHistoryItem }: Wallet
     contract: { address },
   } = actions[0];
   const icon = iconForTransactionActionType2(actionType, false);
+  const formattedAmount = amount && Format.decimalAmount(amount);
   const getTitle = () => {
     if (itemType === HistoryItemType.LIQUIDATION) {
-      return `Liquidated ${amount && formatUnitsWithTruncation({ amount })} ${token.symbol}`;
+      return `Liquidated ${formattedAmount} ${token.symbol}`;
     } else if (itemType === HistoryItemType.BULK || itemType === HistoryItemType.MULTI) {
       const extraText = actions.length - 1 > 0 ? ` & ${actions.length - 1} More` : '';
       return (
         <span>
-          {convertTransactionTypeToPassiveVerb(actionType)} {amount && formatUnitsWithTruncation({ amount })}{' '}
-          {token.symbol}
+          {convertTransactionTypeToPassiveVerb(actionType)} {formattedAmount} {token.symbol}
           <span className="meta L3 text-color--2">{extraText}</span>
         </span>
       );
     } else {
-      return `${convertTransactionTypeToPassiveVerb(actionType)} ${amount && formatUnitsWithTruncation({ amount })} ${
-        token.symbol
-      }`;
+      return `${convertTransactionTypeToPassiveVerb(actionType)} ${formattedAmount} ${token.symbol}`;
     }
   };
   return (

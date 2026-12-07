@@ -56,6 +56,19 @@ describe('Format.usd', () => {
   });
 });
 
+describe('Format.decimalAmount', () => {
+  it('formats a decimal string as an amount', () => {
+    expect(Format.decimalAmount('1028361.3153')).toBe('1,028,361.31');
+    expect(Format.decimalAmount('500.00')).toBe('500');
+    expect(Format.decimalAmount('12.08275')).toBe('12.0827');
+    expect(Format.decimalAmount('0.00000004')).toBe('< 0.0001');
+  });
+
+  it('returns a string that is not a plain decimal as it is', () => {
+    expect(Format.decimalAmount('12,000.000')).toBe('12,000.000');
+  });
+});
+
 describe('Format.inCurrency', () => {
   it('formats USD as a dollar value and other currencies as an amount with the symbol', () => {
     expect(Format.inCurrency(10_450_000_000_000n, 8, Currency.USD)).toBe('$104.5K');
@@ -73,6 +86,11 @@ describe('Format.price', () => {
     [50_000_000n, '$0.5'],
   ])('formats %p as %p', (value, expected) => {
     expect(Format.price(value)).toBe(expected);
+  });
+
+  it('formats a price in another currency with its symbol', () => {
+    expect(Format.price(41_200n, Currency.WETH)).toBe('0.000412 WETH');
+    expect(Format.price(2_543_210_000n, Currency.WETH)).toBe('25.43 WETH');
   });
 });
 

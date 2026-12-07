@@ -101,6 +101,22 @@ export const usd = (
 };
 
 /**
+ * Formats a decimal string, such as an amount from the transaction history API, as amount() does
+ * in the standard view. Returns a string that is not a plain decimal as it is.
+ * @example
+ * decimalAmount('1028361.3153') -> '1,028,361.31'
+ * decimalAmount('500.00') -> '500'
+ */
+export const decimalAmount = (value: string) => {
+  if (!/^\d+(\.\d+)?$/.test(value)) {
+    return value;
+  }
+
+  const [whole, fraction = ''] = value.split('.');
+  return amount(BigInt(whole + fraction), fraction.length, { view: 'standard' });
+};
+
+/**
  * Formats a value in the selected currency: USD as usd(), any other currency as amount() with its symbol.
  * @example
  * inCurrency(125_000_000_000n, 8, Currency.USD) -> '$1,250.00'
@@ -120,13 +136,18 @@ export const inCurrency = (
 };
 
 /**
- * Formats a USD price with PRICE_PRECISION decimals. Rounds to the nearest value.
+ * Formats a price with PRICE_PRECISION decimals in the selected currency: USD with `$`, any other
+ * currency with its symbol. Rounds to the nearest value.
  * @example
  * price(125_000_000_000n) -> '$1,250.00'
  * price(4_321_490n) -> '$0.04321'
+ * price(41_200n, Currency.WETH) -> '0.000412 WETH'
  */
-export const price = (value: bigint) => {
-  const options: Intl.NumberFormatOptions = { style: 'currency', currency: 'USD' };
+export const price = (
+  value: bigint,
+  currency = Currency.USD
+) => {
+  const options: Intl.NumberFormatOptions = {};
 
   if (value >= PRICE_SCALE) {
     options.minimumFractionDigits = 2;
@@ -135,7 +156,11 @@ export const price = (value: bigint) => {
     options.maximumSignificantDigits = 4;
   }
 
-  return formatDecimal(value, PRICE_PRECISION, options);
+  if (currency === Currency.USD) {
+    return formatDecimal(value, PRICE_PRECISION, { ...options, style: 'currency', currency: 'USD' });
+  }
+
+  return `${formatDecimal(value, PRICE_PRECISION, options)} ${currency}`;
 };
 
 /**
