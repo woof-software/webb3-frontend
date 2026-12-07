@@ -30,3 +30,6 @@ jobs:
 
       - name: Check linting
         run: yarn lint
+
+      - name: Run unit tests
+        run: yarn test --roots '<rootDir>/__tests__' --roots '<rootDir>/src'
