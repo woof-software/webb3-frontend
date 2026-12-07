@@ -37,7 +37,7 @@ jobs:
         run: corepack enable
 
       - name: Install Node Dependencies
-        run: yarn install
+        run: yarn install --frozen-lockfile
 
       - name: Build App
         run: yarn run build
