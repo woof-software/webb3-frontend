@@ -211,10 +211,10 @@ export const getActiveLineAndCircle = ({
 export const getBottomLabels = (
   { graphMinX, graphMaxX, height, width }: LineGraphAreaConfig,
   circleHoverPointX: number,
-  utilization: number
+  utilization: string
 ) => {
-  const utilString = formatPercentage(utilization); // a Percentage string with decimals requires longer text background...
-  const activeHoverLabelBgWidth = utilString.length > 4 ? 124 : 104; // Background width to hover label
+  // a Percentage string with decimals requires longer text background...
+  const activeHoverLabelBgWidth = utilization.length > 4 ? 124 : 104; // Background width to hover label
 
   // We don't want the bottom util hover label scrolling off either the right or left side of the chart
   // are, so we need to make an adjustmnet if it does go off either end.
@@ -257,7 +257,7 @@ export const getBottomLabels = (
       >
         Utilization
         <tspan className="interest-rate-model__chart__bottom-label__active" dx={6}>
-          {formatPercentage(utilization)}
+          {utilization}
         </tspan>
       </text>
     </>

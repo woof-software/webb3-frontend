@@ -2,7 +2,8 @@ import { useState } from 'react';
 
 import IconTextPair, { IconTextPairSize } from '@components/IconTextPair';
 import { isNonStablecoinMarket } from '@helpers/baseAssetPrice';
-import { BASE_FACTOR, formatRateFactor, formatUnits, PRICE_PRECISION } from '@helpers/numbers';
+import * as Format from '@helpers/format';
+import { BASE_FACTOR, formatUnits, PRICE_PRECISION } from '@helpers/numbers';
 import { BaseAssetConfig, BaseAssetWithState, Currency, MarketHistoricalBucket } from '@types';
 
 const FULL_GRAPH_WIDTH = 600;
@@ -332,7 +333,7 @@ function getHoveredLabels(
     return (
       <>
         <text className="market-history-panel__hover__value" x={xPoint} y={yLinePoint - 35}>
-          {formatRateFactor(rate)}
+          {Format.rate(rate)}
         </text>
         <text className="market-history-panel__hover__label" x={xPoint} y={yLinePoint - 15}>
           {rateLabel}

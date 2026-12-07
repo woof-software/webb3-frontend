@@ -1,7 +1,7 @@
 import BoostedSupplyRates from '@components/BoostedSupplyRates';
 import NetRatesGraph, { NetRatesGraphType } from '@components/NetRatesGraph';
 import PanelWithHeader from '@components/PanelWithHeader';
-import { formatRateFactor } from '@helpers/numbers';
+import * as Format from '@helpers/format';
 import { StateType } from '@types';
 
 type MarketRatesPanelLoading = [StateType.Loading];
@@ -138,14 +138,14 @@ const MarketRatesPanelView = ({
         <div className="market-rates__section grid-container grid-container--6">
           <div className="market-rates__section__labels-holder grid-column--2">
             <label className="label text-color--2">Net Borrow APR</label>
-            <h4 className="text-color--1 heading heading--emphasized L4">{formatRateFactor(netBorrowAPR)}</h4>
+            <h4 className="text-color--1 heading heading--emphasized L4">{Format.rate(netBorrowAPR)}</h4>
           </div>
           <div className="grid-column--4">{netBorrowRateGraph}</div>
         </div>
         <div className="market-rates__section grid-container grid-container--6">
           <div className="market-rates__section__labels-holder grid-column--2">
             <label className="label text-color--2">Net Supply APR</label>
-            <h4 className="text-color--1 heading heading--emphasized L4">{formatRateFactor(netSupplyAPR)}</h4>
+            <h4 className="text-color--1 heading heading--emphasized L4">{Format.rate(netSupplyAPR)}</h4>
           </div>
           <div className="grid-column--4">{netEarnRateGraph}</div>
         </div>
