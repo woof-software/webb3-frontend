@@ -65,7 +65,11 @@ export async function validateWrappedMarket(
   if (factoryAddress === undefined) return 'failed';
   try {
     // The provider has a fixed network, so getNetwork() would not ask the node.
-    if (Number(await provider.send('eth_chainId', [])) !== market.chainId) return 'failed';
+    const chainId = Number(await provider.send('eth_chainId', []));
+
+    if (chainId !== market.chainId) {
+      return 'failed';
+    }
 
     const [canonicalWrapper, asset, shareDecimals, baseToken, baseDecimals] = await Promise.all([
       readAddress(provider, factoryInterface, factoryAddress, 'getWrapper', [market.cometAddress]),
