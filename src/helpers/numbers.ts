@@ -322,6 +322,9 @@ export const formatRate = (value: number, maximumFractionDigits = 2, minimumFrac
 
 export const normalizePrice = (value: bigint): number => Number((value * PRICE_SCALE) / PRICE_SCALE) / 1e8;
 
+/** Converts a number, such as a value from the API, to a bigint with the given decimals, as Format takes. */
+export const toBigInt = (value: number, decimals: number) => BigInt(Math.round(value * 10 ** decimals));
+
 export const getCapacity = (
   capacity: 'borrow' | 'liquidation',
   baseAssetDecimals: number,

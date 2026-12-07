@@ -264,11 +264,6 @@ export const getBottomLabels = (
   );
 };
 
-export const formatPercentage = (num: number, minimumFractionDigits = 0) => {
-  const rounded = Math.round(num * 100) / 100;
-  return `${rounded.toLocaleString('en-US', { minimumFractionDigits, maximumFractionDigits: 2 })}%`;
-};
-
 export const formatPoints = (points: PolyLinePoints) => {
   return points.map(([, , x, y]) => `${x},${y}`).join(' ');
 };

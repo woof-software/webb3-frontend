@@ -1,11 +1,11 @@
 import { MouseEventHandler, MouseEvent, useState, useEffect } from 'react';
 
 import * as Format from '@helpers/format';
+import { FACTOR_PRECISION, toBigInt } from '@helpers/numbers';
 import { StateType } from '@types';
 
 import {
   ActiveLineType,
-  formatPercentage,
   generateLinePoints,
   generateLoadingLinePoints,
   getActiveLineAndCircle,
@@ -133,7 +133,7 @@ const InterestRateModel = ({ state }: InterestRateModelProps) => {
     let borrowAPR;
 
     if (isMouseOnChart) {
-      borrowAPR = formatPercentage(hypotheticalBorrowAPR);
+      borrowAPR = Format.rate(toBigInt(hypotheticalBorrowAPR / 100, FACTOR_PRECISION));
     } else {
       if (typeof state[1].borrowAPR === 'string') {
         borrowAPR = state[1].borrowAPR;
@@ -158,7 +158,7 @@ const InterestRateModel = ({ state }: InterestRateModelProps) => {
       currentUtilizationSupplyPoints[currentUtilizationSupplyPoints.length - 1];
     let supplyAPR;
     if (isMouseOnChart) {
-      supplyAPR = formatPercentage(hypotheticalSupplyAPR);
+      supplyAPR = Format.rate(toBigInt(hypotheticalSupplyAPR / 100, FACTOR_PRECISION));
     } else {
       if (typeof state[1].supplyAPR === 'string') {
         supplyAPR = state[1].supplyAPR;

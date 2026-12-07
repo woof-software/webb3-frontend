@@ -3,7 +3,7 @@ import { useState } from 'react';
 import IconTextPair, { IconTextPairSize } from '@components/IconTextPair';
 import { isNonStablecoinMarket } from '@helpers/baseAssetPrice';
 import * as Format from '@helpers/format';
-import { BASE_FACTOR, formatUnits, PRICE_PRECISION } from '@helpers/numbers';
+import { BASE_FACTOR, PRICE_PRECISION, toBigInt } from '@helpers/numbers';
 import { BaseAssetConfig, BaseAssetWithState, Currency, MarketHistoricalBucket } from '@types';
 
 const FULL_GRAPH_WIDTH = 600;
@@ -327,7 +327,7 @@ function getHoveredLabels(
     const xPoint = calculateXPoint(index, barWidth, BAR_PADDING);
 
     const yLinePoint = calculateScaledHeight(LINE_GRAPH_HEIGHT, maxRate, minRate, rateToNumber(rate));
-    const formattedTotal = formatUnits(total, currency);
+    const formattedTotal = Format.inCurrency(toBigInt(total, PRICE_PRECISION), PRICE_PRECISION, currency);
     const barScaledHeight = calculateScaledHeight(BAR_GRAPH_HEIGHT, maxBarDataValue, minBarDataValue, total);
 
     return (
