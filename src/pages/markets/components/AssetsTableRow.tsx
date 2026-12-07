@@ -3,13 +3,8 @@ import { CircleExclamationSmall } from '@components/Icons';
 import IconTextPair, { IconTextPairSize } from '@components/IconTextPair';
 import Tooltip from '@components/Tooltip';
 import { assetIconForAssetSymbol } from '@helpers/assets';
-import {
-  formatTokenBalance,
-  formatRateFactor,
-  PRICE_PRECISION,
-  getRiskLevelAndPercentage,
-  getTokenValue,
-} from '@helpers/numbers';
+import * as Format from '@helpers/format';
+import { PRICE_PRECISION, getRiskLevelAndPercentage, getTokenValue } from '@helpers/numbers';
 import { BaseAssetWithState, Currency, StateType, Token, TokenWithMarketState } from '@types';
 
 type AssetRowLoading = [StateType.Loading];
@@ -100,44 +95,25 @@ function getFormattedState(
     supplyCap,
   } = asset;
 
-  const formattedCollateralFactor = formatRateFactor(collateralFactor, 0, 0);
-  const formattedLiquidationFactor = formatRateFactor(liquidateCollateralFactor, 0, 0);
-  const formattedLiquidationPenalty = formatRateFactor(liquidationPenalty, 0, 0);
+  const inCurrency = (value: bigint) =>
+    Format.inCurrency(
+      getTokenValue(value * price, currency, baseAsset.baseAssetPriceInDollars, baseAsset.symbol),
+      decimals + PRICE_PRECISION,
+      currency
+    );
 
-  const totalSupplyValue = getTokenValue(
-    totalSupply * price,
-    currency,
-    baseAsset.baseAssetPriceInDollars,
-    baseAsset.symbol
-  );
-
-  const supplyCapValue = getTokenValue(
-    supplyCap * price,
-    currency,
-    baseAsset.baseAssetPriceInDollars,
-    baseAsset.symbol
-  );
-
-  const availableSupplyCapValue = getTokenValue(
-    (supplyCap - totalSupply) * price,
-    currency,
-    baseAsset.baseAssetPriceInDollars,
-    baseAsset.symbol
-  );
-
-  const reserveValue = getTokenValue(reserves * price, currency, baseAsset.baseAssetPriceInDollars, baseAsset.symbol);
   const tokenPriceInDollars = getTokenValue(price, currency, baseAsset.baseAssetPriceInDollars, baseAsset.symbol);
 
   return {
     asset,
-    collateralFactor: formattedCollateralFactor,
-    liquidationFactor: formattedLiquidationFactor,
-    liquidationPenalty: formattedLiquidationPenalty,
-    price: formatTokenBalance(PRICE_PRECISION, tokenPriceInDollars, false, currency),
-    reserves: formatTokenBalance(decimals + PRICE_PRECISION, reserveValue, true, currency),
-    supplyCap: formatTokenBalance(decimals + PRICE_PRECISION, supplyCapValue, true, currency),
-    totalSupply: formatTokenBalance(decimals + PRICE_PRECISION, totalSupplyValue, true, currency),
-    availableSupplyCap: formatTokenBalance(decimals + PRICE_PRECISION, availableSupplyCapValue, true, currency),
+    collateralFactor: Format.factor(collateralFactor),
+    liquidationFactor: Format.factor(liquidateCollateralFactor),
+    liquidationPenalty: Format.factor(liquidationPenalty),
+    price: Format.price(tokenPriceInDollars, currency),
+    reserves: inCurrency(reserves),
+    supplyCap: inCurrency(supplyCap),
+    totalSupply: inCurrency(totalSupply),
+    availableSupplyCap: inCurrency(supplyCap - totalSupply),
   };
 }
 

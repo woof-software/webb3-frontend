@@ -6,9 +6,10 @@ import { ArrowLeft, ExternalLink } from '@components/Icons';
 import { getSelectedMarketContext } from '@contexts/SelectedMarketContext';
 import type { Web3 } from '@contexts/Web3Context';
 import { useWrappedLending } from '@contexts/WrappedLendingContext';
+import * as Format from '@helpers/format';
 import { institutionalWhitelistStatus } from '@helpers/institutionalWhitelist';
 import { getMarket, isV2Market } from '@helpers/markets';
-import { formatTokenBalance, getTokenValue, PRICE_PRECISION } from '@helpers/numbers';
+import { getTokenValue, PRICE_PRECISION } from '@helpers/numbers';
 import { getBlockExplorerUrlForAddress, INSTITUTIONAL_MARKET_URL } from '@helpers/urls';
 import { useMarkets } from '@hooks/useMarkets';
 import { CTokenWithMarketState, Currency, StateType, TokenWithMarketState } from '@types';
@@ -269,7 +270,7 @@ const Market = ({ web3 }: MarketsProps) => {
       baseAsset.symbol
     );
 
-    debtOutstandingFormatted = formatTokenBalance(PRICE_PRECISION, debtOutstandingValue, true, marketCurrencyToShow);
+    debtOutstandingFormatted = Format.inCurrency(debtOutstandingValue, PRICE_PRECISION, marketCurrencyToShow);
     const collateralAssetSumInDollars = collateralAssets.reduce((prev, curr) => {
       prev += (curr.totalSupply * curr.price) / BigInt(10 ** curr.decimals);
       return prev;
@@ -282,7 +283,7 @@ const Market = ({ web3 }: MarketsProps) => {
       baseAsset.symbol
     );
 
-    collateralValueFormatted = formatTokenBalance(PRICE_PRECISION, collateralValue, true, marketCurrencyToShow);
+    collateralValueFormatted = Format.inCurrency(collateralValue, PRICE_PRECISION, marketCurrencyToShow);
 
     collateralHistoryPanel = (
       <MarketHistoryPanel

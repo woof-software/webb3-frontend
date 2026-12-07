@@ -1,7 +1,8 @@
 import { useCurrencyContext } from '@contexts/CurrencyContext';
 import { assetIconForAssetSymbol } from '@helpers/assets';
-import { formatTokenBalance, formatRateFactor, PRICE_PRECISION, getRiskLevelAndPercentage } from '@helpers/numbers';
-import { Token, StateType, BaseAssetWithState, Currency } from '@types';
+import * as Format from '@helpers/format';
+import { PRICE_PRECISION, getRiskLevelAndPercentage } from '@helpers/numbers';
+import { Token, StateType, BaseAssetWithState } from '@types';
 
 import InterestRateModel, { InterestRateModelState } from './InterestRateModel';
 
@@ -119,13 +120,13 @@ function getMarketOverviewPanelContent(state: MarketOverviewPanelState): PanelCo
     return {
       baseAsset,
       // oracle price always use $
-      baseAssetPrice: formatTokenBalance(PRICE_PRECISION, baseAssetPriceInDollars, false, Currency.USD),
-      borrowAPR: formatRateFactor(borrowAPR),
+      baseAssetPrice: Format.price(baseAssetPriceInDollars),
+      borrowAPR: Format.rate(borrowAPR),
       borrowCap: borrowCap,
-      borrowRewardsAPR: formatRateFactor(borrowRewardsAPR ?? 0n),
-      collateralFactor: formatRateFactor(collateralFactor ?? 0n),
-      earnAPR: formatRateFactor(earnAPR),
-      earnRewardsAPR: formatRateFactor(earnRewardsAPR ?? 0n),
+      borrowRewardsAPR: Format.rate(borrowRewardsAPR ?? 0n),
+      collateralFactor: Format.factor(collateralFactor ?? 0n),
+      earnAPR: Format.rate(earnAPR),
+      earnRewardsAPR: Format.rate(earnRewardsAPR ?? 0n),
       interestRateModel: [
         StateType.Hydrated,
         {
@@ -137,12 +138,12 @@ function getMarketOverviewPanelContent(state: MarketOverviewPanelState): PanelCo
           graphConfig: getGraphConfig(),
         },
       ],
-      reserves: formatTokenBalance(PRICE_PRECISION + baseAsset.decimals, reserves * price, true, currency),
-      reserveFactor: formatRateFactor(reserveFactor ?? 0n),
+      reserves: Format.inCurrency(reserves * price, PRICE_PRECISION + baseAsset.decimals, currency),
+      reserveFactor: Format.rate(reserveFactor ?? 0n),
       reservesPercentage,
       rewardsAssetSymbol: rewardsAsset?.symbol,
-      totalBorrow: formatTokenBalance(PRICE_PRECISION + baseAsset.decimals, totalBorrow * price, true, currency),
-      totalSupply: formatTokenBalance(PRICE_PRECISION + baseAsset.decimals, totalSupply * price, true, currency),
+      totalBorrow: Format.inCurrency(totalBorrow * price, PRICE_PRECISION + baseAsset.decimals, currency),
+      totalSupply: Format.inCurrency(totalSupply * price, PRICE_PRECISION + baseAsset.decimals, currency),
     };
   }
 }
