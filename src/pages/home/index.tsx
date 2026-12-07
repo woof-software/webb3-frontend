@@ -32,12 +32,13 @@ import {
   HoldRecord,
   isHoldResolved,
 } from '@helpers/directWithdrawalHold';
+import * as Format from '@helpers/format';
 import { arrayPartition } from '@helpers/functions';
 import { getKeyForActions, PreEstimatedAction } from '@helpers/gasEstimator';
 import { institutionalWhitelistStatus } from '@helpers/institutionalWhitelist';
 import { WriteBlockReason } from '@helpers/lendingRoute';
 import { getStatusCollateralAddress } from '@helpers/marketStatus';
-import { formatValue, MAX_UINT256 } from '@helpers/numbers';
+import { MAX_UINT256 } from '@helpers/numbers';
 import {
   isSingleActionRoute,
   isWrapperRouted,
@@ -202,7 +203,7 @@ function directSupplyNotice(
   baseAsset: BaseAssetWithAccountState,
   isWithdrawOpen: boolean
 ): MastheadNotice {
-  const supplied = `${formatValue(baseAsset.decimals, amount)} ${
+  const supplied = `${Format.amount(amount, baseAsset.decimals)} ${
     baseAsset.symbol
   } of your balance is supplied to Comet directly, outside the wrapper.`;
   return { message: isWithdrawOpen ? `${supplied} Withdraw takes it out first.` : supplied };

@@ -50,7 +50,7 @@ describe('validateAddingAction', () => {
 
       const result = validateAddingAction(baseAssetPre, collateralAssetsPre, actions, baseActionToAdd);
       expect(result[0]).toBe(false);
-      expect(result[1]).toBe('Minimum Borrow of 1,000.0000 USDC');
+      expect(result[1]).toBe('Minimum Borrow of 1,000 USDC');
     });
 
     it('Minimum Borrow. isMax = true', () => {
@@ -60,7 +60,7 @@ describe('validateAddingAction', () => {
 
       const result = validateAddingAction(baseAssetPre, collateralAssetsPre, actions, baseActionToAdd);
       expect(result[0]).toBe(false);
-      expect(result[1]).toBe('Minimum Borrow of 1,000.0000 USDC');
+      expect(result[1]).toBe('Minimum Borrow of 1,000 USDC');
     });
 
     it('Not Enough Market Liquidity. isMax = false', () => {
