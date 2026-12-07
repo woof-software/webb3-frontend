@@ -14,7 +14,7 @@ jobs:
         run: |
           echo Building ${GITHUB_REF}...
 
-      - uses: chrnorm/deployment-action@v2
+      - uses: chrnorm/deployment-action@500aa6a23c81ffa1acf71072aee3cfa2cc2e556a # v2
         name: Create GitHub deployment
         id: deployment
         with:
@@ -25,10 +25,10 @@ jobs:
           environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
 
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2
 
       - name: Install Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3
         with:
           node-version: '25'
           corepack: true
@@ -50,7 +50,7 @@ jobs:
           VITE_TURNSTILE_SITE_KEY: ${{secrets.VITE_TURNSTILE_SITE_KEY}}
 
       - name: Archive App
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dist
           path: dist
@@ -64,7 +64,7 @@ jobs:
           PINATA_GATEWAY_URL: ${{ secrets.PINATA_GATEWAY_URL }}
 
       - name: Upload IPFS Release Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: .release
           include-hidden-files: true
@@ -131,7 +131,7 @@ jobs:
 
       - name: Update deployment status (success)
         if: success()
-        uses: chrnorm/deployment-status@v2
+        uses: chrnorm/deployment-status@6df8d036fd2fee9eb82936733953da1f8382b41e # v2
         with:
           token: '${{ github.token }}'
           environment-url: '${{ env.RELEASE_URL }}'
@@ -140,7 +140,7 @@ jobs:
 
       - name: Update deployment status (failure)
         if: failure()
-        uses: chrnorm/deployment-status@v2
+        uses: chrnorm/deployment-status@6df8d036fd2fee9eb82936733953da1f8382b41e # v2
         with:
           token: '${{ github.token }}'
           environment-url: '${{ env.RELEASE_URL }}'
