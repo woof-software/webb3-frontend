@@ -178,9 +178,6 @@ const AssetsTableRow = ({ state, isCollateralError = false }: AssetRowProps) => 
     tokenWithMarketState.supplyCap
   );
 
-  const isZeroDollars = (currency: Currency, value: string) =>
-    currency && currency === Currency.USD && value === '$0.00';
-
   const assetIcon = (
     <span
       className={`asset asset--${assetIconForAssetSymbol(asset.symbol)}${
@@ -262,7 +259,7 @@ const AssetsTableRow = ({ state, isCollateralError = false }: AssetRowProps) => 
                 assetSymbol={baseAsset.symbol}
                 currency={currency}
                 size={IconTextPairSize.Small}
-                useSecondaryValueColor={isZeroDollars(currency, totalSupply)}
+                useSecondaryValueColor={tokenWithMarketState.totalSupply * tokenWithMarketState.price === 0n}
               />
             )}
             <CircleMeter percentageFill={percentageFill} disabled={isCollateralError} />
@@ -278,7 +275,7 @@ const AssetsTableRow = ({ state, isCollateralError = false }: AssetRowProps) => 
             assetSymbol={baseAsset.symbol}
             currency={currency}
             size={IconTextPairSize.Small}
-            useSecondaryValueColor={isZeroDollars(currency, reserves)}
+            useSecondaryValueColor={tokenWithMarketState.reserves * tokenWithMarketState.price === 0n}
           />
         )}
       </td>
@@ -291,7 +288,7 @@ const AssetsTableRow = ({ state, isCollateralError = false }: AssetRowProps) => 
             assetSymbol={baseAsset.symbol}
             currency={currency}
             size={IconTextPairSize.Small}
-            useSecondaryValueColor={isZeroDollars(currency, price)}
+            useSecondaryValueColor={tokenWithMarketState.price === 0n}
           />
         )}
       </td>

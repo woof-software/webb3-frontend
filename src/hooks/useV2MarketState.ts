@@ -53,7 +53,7 @@ export const getV2State = async (): Promise<MarketState> => {
       const unformattedBorrowCap = Number(borrow_cap) * unformatted_price;
       const unformattedTotalBorrow = Number(total_borrows) * unformatted_price;
       const unformattedTotalSupply = Number(total_supply) * Number(exchange_rate) * unformatted_price;
-      const borrowCap = formatUnits(unformattedBorrowCap, Currency.USD);
+      const borrowCap = unformattedBorrowCap === 0 ? 'No Limit' : formatUnits(unformattedBorrowCap, Currency.USD);
       const totalBorrow = formatUnits(unformattedTotalBorrow, Currency.USD);
       const totalSupply = formatUnits(unformattedTotalSupply, Currency.USD);
 

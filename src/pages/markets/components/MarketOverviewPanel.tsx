@@ -202,7 +202,6 @@ export const MarketOverviewPanelView = ({
   totalSupply,
   withHeader = false,
 }: PanelContent) => {
-  const zeroIsNotALimit = borrowCap == '$0.00' ? 'No Limit' : borrowCap;
   const stats = (
     <div className="market-overview__stats">
       <MarketOverviewPanelItem label={'Total Earning'} value={totalSupply} />
@@ -212,7 +211,7 @@ export const MarketOverviewPanelView = ({
       <MarketOverviewPanelItem label={'Total Borrowing'} value={totalBorrow} />
       <MarketOverviewPanelItem asset={baseAsset.symbol} label={'Borrow APR'} value={borrowAPR} />
       <MarketOverviewPanelItem asset={rewardsAssetSymbol} label={'Borrow Distribution'} value={borrowRewardsAPR} />
-      <MarketOverviewPanelItem label={'Borrow Cap'} value={zeroIsNotALimit} />
+      <MarketOverviewPanelItem label={'Borrow Cap'} value={borrowCap} />
       <MarketOverviewPanelItem label={'Collateral Factor'} value={collateralFactor} />
       <MarketOverviewPanelItem label={'Reserve Factor'} value={reserveFactor} />
       <MarketOverviewPanelItem label={'Oracle Price'} value={baseAssetPrice} />

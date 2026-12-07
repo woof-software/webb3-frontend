@@ -38,7 +38,7 @@ const NetRatesGraph = (state: NetRatesGraphState) => {
           {netBorrowAPR >= 0n || borrowRewardsAPR === undefined ? (
             <div className='net-rates-graph__graph'>
               <div className='net-rates-graph__graph__row net-rates-graph__bar net-rates-graph__bar--borrow'>
-                {borrowRewardsAPR !== undefined && formatRateFactor(borrowRewardsAPR) !== '0.00%' && (
+                {borrowRewardsAPR > 0n && (
                   <div
                     className='net-rates-graph__reward net-rates-graph__reward--borrow'
                     style={{ width: (Number(borrowRewardsAPR) / Number(borrowAPR)) * 100 + '%' }}
@@ -51,7 +51,7 @@ const NetRatesGraph = (state: NetRatesGraphState) => {
                 <p className='L3 meta text-color--1'>
                   {formatRateFactor(borrowAPR)} <span className='L4 meta text-color--2'> Interest</span>
                 </p>
-                {borrowRewardsAPR !== undefined && formatRateFactor(borrowRewardsAPR) !== '0.00%' && (
+                {borrowRewardsAPR > 0n && (
                   <div className='net-rates-graph__reward__asset'>
                     <Tooltip
                       width={226}
