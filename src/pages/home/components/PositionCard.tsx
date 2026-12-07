@@ -2,6 +2,7 @@ import { useContext, useState, ReactNode } from 'react';
 
 import DetailSheet from '@components/DetailSheet';
 import { ArrowDown, ArrowUp, CaretDown, Compare, HoverUnder } from '@components/Icons';
+import NumberWithMutedFraction from '@components/NumberWithMutedFraction';
 import Tooltip from '@components/Tooltip';
 import NetRatesTooltip, { MarketRewards, NetRatesTooltipView, RewardsType } from '@components/Tooltips/NetRatesTooltip';
 import { useCurrencyContext } from '@contexts/CurrencyContext';
@@ -15,15 +16,14 @@ import {
 } from '@helpers/actions';
 import { assetIconForAssetSymbol } from '@helpers/assets';
 import { adjustValueForAeroAsset } from '@helpers/baseAssetPrice';
+import * as Format from '@helpers/format';
 import { noop } from '@helpers/functions';
 import { InstitutionalWhitelistStatus } from '@helpers/institutionalWhitelist';
 import {
   MAX_UINT256,
   PRICE_PRECISION,
-  formatRateFactor,
   getLiquidationPoint,
   getRiskLevelAndPercentage,
-  formatTokenBalance,
   getTokenValue,
 } from '@helpers/numbers';
 import { Theme } from '@hooks/useThemeManager';
@@ -312,12 +312,12 @@ function getContent(state: PositionCardState, market: MarketData, currency: Curr
           <div className="position-card__rates" onClick={() => setRatesDetailActive(true)}>
             <div className="position-card__rates__info position-card__rates__info--left">
               <label className="L2 label text-color--2">Net Borrow APR</label>
-              <p className="body body--emphasized">{formatRateFactor(borrowAPR - (borrowRewardsAPR || 0n))}</p>
+              <p className="body body--emphasized">{Format.rate(borrowAPR - (borrowRewardsAPR || 0n))}</p>
               <HoverUnder className="hover-under" theme={theme} />
             </div>
             <div className="position-card__rates__info position-card__rates__info--right">
               <label className="L2 label text-color--2">Net Supply APR</label>
-              <p className="body body--emphasized">{formatRateFactor(earnAPR + (earnRewardsAPR || 0n))}</p>
+              <p className="body body--emphasized">{Format.rate(earnAPR + (earnRewardsAPR || 0n))}</p>
               <HoverUnder className="hover-under" theme={theme} />
             </div>
           </div>
@@ -331,18 +331,12 @@ function getContent(state: PositionCardState, market: MarketData, currency: Curr
 
   if (stateType === StateType.NoWallet) {
     const { baseAsset } = state[1];
-    const { baseAssetPriceInDollars, symbol } = baseAsset;
-    const formattedZeroValueForCurrency = formatTokenBalance(
-      PRICE_PRECISION,
-      getTokenValue(0n, currency, baseAssetPriceInDollars, symbol),
-      true,
-      currency
-    );
+    const formattedZeroValueForCurrency = Format.inCurrency(0n, 0, currency);
     return {
       ...defaultPanelState,
       rates,
       baseAssetSymbol: baseAsset.symbol,
-      baseAssetWalletBalance: <span className="text-color--2">0.0000</span>,
+      baseAssetWalletBalance: <span className="text-color--2">0</span>,
       collateralValue: <span className="text-color--2">{formattedZeroValueForCurrency}</span>,
       liquidationPoint: <span className="text-color--2">{formattedZeroValueForCurrency}</span>,
       borrowCapacity: <span className="text-color--2">{formattedZeroValueForCurrency}</span>,
@@ -384,40 +378,27 @@ function getContent(state: PositionCardState, market: MarketData, currency: Curr
   const availableToBorrowPost =
     baseAssetPost.borrowCapacity - borrowBalancePost < 0n ? 0n : baseAssetPost.borrowCapacity - borrowBalancePost;
 
-  const [wholeNumberWalletBalance, fractionalWalletBalance] = formatTokenBalance(
-    baseAsset.decimals,
-    baseAssetPost.walletBalance
-  ).split('.');
-  const collateralValueDisplay = formatTokenBalance(
-    PRICE_PRECISION,
-    getTokenValue(collateralValuePost, currency, baseAssetPriceInDollars, symbol),
-    false,
-    currency
-  );
-  const liquidationPoint = formatTokenBalance(
-    PRICE_PRECISION,
-    getTokenValue(liquidationPointPost, currency, baseAssetPriceInDollars, symbol),
-    false,
-    currency
-  );
-  const tokenValue = getTokenValue(
+  const inCurrency = (value: bigint, decimals: number, options?: { view?: Format.View }) =>
+    Format.inCurrency(getTokenValue(value, currency, baseAssetPriceInDollars, symbol), decimals, currency, options);
+
+  const collateralValueDisplay = inCurrency(collateralValuePost, PRICE_PRECISION, { view: 'standard' });
+
+  const liquidationPoint = inCurrency(liquidationPointPost, PRICE_PRECISION, { view: 'standard' });
+
+  const borrowCapacity = inCurrency(
     adjustValueForAeroAsset(baseAssetPost.borrowCapacity, symbol, baseAsset.price),
-    currency,
-    baseAssetPriceInDollars,
-    symbol
-  );
-  const borrowCapacity = formatTokenBalance(baseAsset.decimals + PRICE_PRECISION, tokenValue, false, currency);
-  // TODO: Refactor formatTokenBalance & getTokenValue
-  const availableToBorrow = formatTokenBalance(
     baseAsset.decimals + PRICE_PRECISION,
-    getTokenValue(baseAsset.price * availableToBorrowPost, currency, baseAssetPriceInDollars, symbol),
-    false,
-    currency
+    { view: 'standard' }
   );
+
+  const availableToBorrow = inCurrency(baseAsset.price * availableToBorrowPost, baseAsset.decimals + PRICE_PRECISION, {
+    view: 'standard',
+  });
 
   const borrowOrRepayAction = actions.find(
     (action) => action[0] === ActionType.Borrow || action[0] === ActionType.Repay
   );
+
   const actionColor = borrowOrRepayAction === undefined ? 'supply' : 'borrow';
 
   const [additionalWalletBalancesRaw, additionalWalletIcon] =
@@ -431,31 +412,27 @@ function getContent(state: PositionCardState, market: MarketData, currency: Curr
           <ArrowDown key="arrow" className={`svg--${actionColor}`} />,
         ];
 
-  // TODO: Refactor formatTokenBalance & getTokenValue
   const additionalWalletBalance =
     additionalWalletBalancesRaw !== 0n ? (
       <div className="position-card__row__info__details">
         {additionalWalletIcon}
         <p className={`L4 meta text-color--${actionColor}`}>
-          {formatTokenBalance(
-            baseAsset.decimals,
+          {Format.inCurrency(
             getTokenValue(additionalWalletBalancesRaw, symbol as Currency, baseAssetPriceInDollars, symbol),
-            true,
+            baseAsset.decimals,
             symbol as Currency
           )}
         </p>
         <p className="L4 meta text-color--2">
           (
-          {formatTokenBalance(
-            baseAsset.decimals + PRICE_PRECISION,
+          {Format.usd(
             getTokenValue(
               adjustValueForAeroAsset(additionalWalletBalancesRaw, symbol, baseAsset.price),
               Currency.USD,
               baseAssetPriceInDollars,
               symbol
             ),
-            true,
-            Currency.USD
+            baseAsset.decimals + PRICE_PRECISION
           )}
           )
         </p>
@@ -471,12 +448,7 @@ function getContent(state: PositionCardState, market: MarketData, currency: Curr
       <div className="position-card__row__balance__details">
         {additionalCollateralIcon}
         <p className={`L4 meta text-color--${actionColor}`}>
-          {formatTokenBalance(
-            PRICE_PRECISION,
-            getTokenValue(additionalCollateralValueRaw, currency, baseAssetPriceInDollars, symbol),
-            true,
-            currency
-          )}
+          {inCurrency(additionalCollateralValueRaw, PRICE_PRECISION)}
         </p>
       </div>
     ) : null;
@@ -490,12 +462,7 @@ function getContent(state: PositionCardState, market: MarketData, currency: Curr
       <div className="position-card__row__balance__details">
         {additionalLiquidationIcon}
         <p className={`L4 meta text-color--${actionColor}`}>
-          {formatTokenBalance(
-            PRICE_PRECISION,
-            getTokenValue(additionalLiquidationPointRaw, currency, baseAssetPriceInDollars, symbol),
-            true,
-            currency
-          )}
+          {inCurrency(additionalLiquidationPointRaw, PRICE_PRECISION)}
         </p>
       </div>
     ) : null;
@@ -515,12 +482,7 @@ function getContent(state: PositionCardState, market: MarketData, currency: Curr
       <div className="position-card__row__balance__details">
         {additionalCapacityIcon}
         <p className={`L4 meta text-color--${actionColor}`}>
-          {formatTokenBalance(
-            baseAsset.decimals + PRICE_PRECISION,
-            getTokenValue(baseAsset.price * additionalBorrowCapacityRaw, currency, baseAssetPriceInDollars, symbol),
-            true,
-            currency
-          )}
+          {inCurrency(baseAsset.price * additionalBorrowCapacityRaw, baseAsset.decimals + PRICE_PRECISION)}
         </p>
       </div>
     ) : null;
@@ -534,12 +496,7 @@ function getContent(state: PositionCardState, market: MarketData, currency: Curr
       <div className="position-card__row__balance__details">
         {additionalAvailableToBorrowIcon}
         <p className={`L4 meta text-color--${actionColor}`}>
-          {formatTokenBalance(
-            baseAsset.decimals + PRICE_PRECISION,
-            getTokenValue(baseAsset.price * additionalAvailableToBorrowRaw, currency, baseAssetPriceInDollars, symbol),
-            true,
-            currency
-          )}
+          {inCurrency(baseAsset.price * additionalAvailableToBorrowRaw, baseAsset.decimals + PRICE_PRECISION)}
         </p>
       </div>
     ) : null;
@@ -645,8 +602,7 @@ function getContent(state: PositionCardState, market: MarketData, currency: Curr
     baseAssetSymbol: baseAsset.symbol,
     baseAssetWalletBalance: (
       <h3 className={`heading heading--emphasized text-color--1`}>
-        {wholeNumberWalletBalance}
-        <span className="text-color--3">{`.${fractionalWalletBalance}`}</span>
+        <NumberWithMutedFraction value={Format.amount(baseAssetPost.walletBalance, baseAsset.decimals)} />
       </h3>
     ),
     collateralValue: collateralValueDisplay,

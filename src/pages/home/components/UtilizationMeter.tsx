@@ -1,13 +1,8 @@
 import Tooltip from '@components/Tooltip';
 import { useCurrencyContext } from '@contexts/CurrencyContext';
 import { adjustValueForAeroAsset } from '@helpers/baseAssetPrice';
-import {
-  formatTokenBalance,
-  getLiquidationPoint,
-  getRiskLevelAndPercentage,
-  getTokenValue,
-  PRICE_PRECISION,
-} from '@helpers/numbers';
+import * as Format from '@helpers/format';
+import { getLiquidationPoint, getRiskLevelAndPercentage, getTokenValue, PRICE_PRECISION } from '@helpers/numbers';
 import { BaseAssetWithAccountState, StateType } from '@types';
 
 type UtilizationMeterLoading = [StateType.Loading];
@@ -46,13 +41,19 @@ const UtilizationMeter = ({ state }: UtilizationMeterProps) => {
 
   const borrowBalance = baseAsset.balance < 0n ? -baseAsset.balance : 0n;
   const borrowValue = valueInUsd(borrowBalance);
-  const borrowCapacityValue = getTokenValue(
+  const inCurrency = (value: bigint, decimals: number, options?: { view?: Format.View }) =>
+    Format.inCurrency(
+      getTokenValue(value, currency, baseAsset.baseAssetPriceInDollars, baseAsset.symbol),
+      decimals,
+      currency,
+      options
+    );
+
+  const borrowCapacity = inCurrency(
     adjustValueForAeroAsset(baseAsset.borrowCapacity, baseAsset.symbol, baseAsset.price),
-    currency,
-    baseAsset.baseAssetPriceInDollars,
-    baseAsset.symbol
+    baseAsset.decimals + PRICE_PRECISION,
+    { view: 'standard' }
   );
-  const borrowCapacity = formatTokenBalance(baseAsset.decimals + PRICE_PRECISION, borrowCapacityValue, false, currency);
 
   const liquidationCapacityValue = valueInUsd(liquidationCapacity);
   const [riskLevel, percentage] = getRiskLevelAndPercentage(borrowValue, liquidationCapacityValue);
@@ -62,9 +63,9 @@ const UtilizationMeter = ({ state }: UtilizationMeterProps) => {
   );
 
   const liquidationPoint = getLiquidationPoint(collateralValue, percentage);
-  const formattedCollateralValue = formatTokenBalance(PRICE_PRECISION, collateralValue, true, currency);
-  const formattedLiquidationPoint = formatTokenBalance(PRICE_PRECISION, liquidationPoint, true, currency);
-  const formattedDifference = formatTokenBalance(PRICE_PRECISION, collateralValue - liquidationPoint, true, currency);
+  const formattedCollateralValue = inCurrency(collateralValue, PRICE_PRECISION);
+  const formattedLiquidationPoint = inCurrency(liquidationPoint, PRICE_PRECISION);
+  const formattedDifference = inCurrency(collateralValue - liquidationPoint, PRICE_PRECISION);
 
   const endOfMeter =
     percentage < borrowCapacityPercentage ? (
