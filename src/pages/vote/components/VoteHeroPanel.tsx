@@ -2,8 +2,10 @@ import { ReactElement } from 'react';
 
 import { CirclePlus } from '@components/Icons';
 import Meter from '@components/Meter';
+import NumberWithMutedFraction from '@components/NumberWithMutedFraction';
 import Tooltip from '@components/Tooltip';
-import { FACTOR_PRECISION, calculateRoundedUnit } from '@helpers/numbers';
+import * as Format from '@helpers/format';
+import { FACTOR_PRECISION } from '@helpers/numbers';
 import { V2_URL } from '@helpers/urls';
 import { DelegateTypeEnum, StateType } from '@types';
 
@@ -12,7 +14,7 @@ type VoteHeroPanelNoAccount = [
   StateType.NoWallet,
   {
     label: string;
-    value: [string, string];
+    value: string;
   }
 ];
 
@@ -20,7 +22,7 @@ type VoteHeroPanelHydrated = [
   StateType.Hydrated,
   {
     label: string;
-    value: [string, string];
+    value: string;
     decimals: number;
     delegateType: DelegateTypeEnum;
     threshold: bigint;
@@ -65,19 +67,20 @@ const VoteHeroPanel = ({ state }: VoteHeroPanelProps) => {
     const { decimals, threshold, votes, delegateType } = hydratedData;
     showWeight = votes > 0 && delegateType !== DelegateTypeEnum.Delegated;
 
-    const thresholdNumber = calculateRoundedUnit(FACTOR_PRECISION, threshold, 0);
-    const votesNumber = calculateRoundedUnit(decimals, votes, 0);
+    const thresholdVotes = (threshold * 10n ** BigInt(decimals)) / 10n ** BigInt(FACTOR_PRECISION);
+    const formattedVotes = Format.amount(votes, decimals, { view: 'standard' });
+    const formattedThreshold = Format.amount(threshold, FACTOR_PRECISION, { view: 'standard' });
 
-    voteFill = (votesNumber / thresholdNumber) * 100;
-    isProposer = votesNumber >= thresholdNumber;
+    voteFill = (Number(votes) / Number(thresholdVotes)) * 100;
+    isProposer = votes >= thresholdVotes;
 
     tooltipContent = (
       <div className="tooltip__content L4">
         <h4 className="tooltip__header body--emphasized">
-          {votesNumber} <span className="text-color--2">/</span> {thresholdNumber}
+          {formattedVotes} <span className="text-color--2">/</span> {formattedThreshold}
         </h4>
         <dl className="tooltip__definition-list body">
-          <p className="body">If you have over {thresholdNumber} votes, you are able to create a proposal.</p>
+          <p className="body">If you have over {formattedThreshold} votes, you are able to create a proposal.</p>
         </dl>
       </div>
     );
@@ -90,8 +93,7 @@ const VoteHeroPanel = ({ state }: VoteHeroPanelProps) => {
         <div className="vote-hero-panel__value">
           <h1 className="heading heading--emphasized L0 text-color--1">
             <span>
-              {value[0]}
-              <span className="text-color--3">.{value[1]}</span>
+              <NumberWithMutedFraction value={value} />
             </span>
           </h1>
         </div>

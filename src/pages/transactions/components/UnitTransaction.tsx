@@ -1,5 +1,5 @@
 import { assetIconForAssetSymbol } from '@helpers/assets';
-import { formatUnitsWithTruncation } from '@helpers/numbers';
+import * as Format from '@helpers/format';
 import { getBlockExplorerUrlForTransactionHistory } from '@helpers/urls';
 import {
   getInitiatedByDescriptor,
@@ -21,10 +21,7 @@ const UnitTransaction = ({ transaction, account }: { transaction: TransactionHis
   const { actionType, amount, token, contract } = action;
   const icon = iconForTransactionActionType(actionType);
 
-  const headerText = `${convertTransactionTypeToPassiveVerb(actionType)} ${
-    amount && formatUnitsWithTruncation({ amount })
-  } ${' '}
-    ${token.symbol}`;
+  const headerText = `${convertTransactionTypeToPassiveVerb(actionType)} ${amount && Format.decimalAmount(amount)} ${token.symbol}`;
 
   return (
     <a href={trxUrl} target="_blank" rel="noreferrer" key={transactionHash}>

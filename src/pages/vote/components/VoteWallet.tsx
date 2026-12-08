@@ -1,4 +1,5 @@
-import { formatTokenBalance } from '@helpers/numbers';
+import NumberWithMutedFraction from '@components/NumberWithMutedFraction';
+import * as Format from '@helpers/format';
 import { CompAccount, DelegateTypeEnum, StateType } from '@types';
 
 import DelegateProfile from './DelegateProfile';
@@ -119,8 +120,6 @@ const VoteWallet = ({ state }: VoteWalletProps) => {
     const { decimals, chainId, chainKey, modalActive, onChangeDelegate } = data;
     const { delegateType, balance, delegate } = account;
 
-    const [balanceNumberString, balanceDecimalString] = formatTokenBalance(decimals, balance).split('.');
-
     const delegateProps = {
       delegateType,
       delegateAddress: delegate,
@@ -137,8 +136,7 @@ const VoteWallet = ({ state }: VoteWalletProps) => {
           <div className="vote-wallet__row icon-text-pair">
             <span className="asset asset--COMP"></span>
             <div className="heading heading--emphasized L3">
-              {balanceNumberString}
-              <span className="text-color--3">.{balanceDecimalString}</span>
+              <NumberWithMutedFraction value={Format.amount(balance, decimals)} />
             </div>
           </div>
         </div>

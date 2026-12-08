@@ -2,7 +2,9 @@ import React, { ReactElement, ChangeEvent, useState, useEffect } from 'react';
 
 import { ArrowLeft, ArrowRight, CircleClose, ExternalLink, Wallet, CheckMark } from '@components/Icons';
 import { getShortAddress } from '@helpers/address';
+import * as Format from '@helpers/format';
 import { convertApiResponse, isValidAddress, checkImageURL } from '@helpers/functions';
+import { FACTOR_PRECISION, toBigInt } from '@helpers/numbers';
 import {
   getGovernanceUrlForChain,
   getBlockExplorerUrlForTransaction,
@@ -29,8 +31,7 @@ type DelegateModalHydrated = [
     compAccount: CompAccount;
     transaction: Transaction | undefined;
     startScreen: DelegateModalScreenEnum;
-    voteNumberString: string;
-    voteDecimalString: string;
+    formattedVotes: string;
     onRequestClose: () => void;
     onDelegateTransaction: (delegatee: string) => void;
   }
@@ -82,8 +83,7 @@ const DelegateModal = ({ state }: DelegateModalProps) => {
     compAccount,
     transaction,
     startScreen,
-    voteNumberString,
-    voteDecimalString,
+    formattedVotes,
     onRequestClose,
     onDelegateTransaction,
   } = data;
@@ -165,7 +165,7 @@ const DelegateModal = ({ state }: DelegateModalProps) => {
     const [profileImage, setProfileImage] = useState('');
     const displayAddress = getShortAddress(address);
 
-    const calculatedWeight = totalVotes && ((voteWeight / totalVotes) * 100).toFixed(2);
+    const calculatedWeight = totalVotes && Format.rate(toBigInt(voteWeight / totalVotes, FACTOR_PRECISION));
 
     if (imageUrl) {
       checkImageURL(imageUrl).then(() => {
@@ -183,7 +183,7 @@ const DelegateModal = ({ state }: DelegateModalProps) => {
         </div>
         <div className="gov-profile__display-name">
           <span className="body L4">{displayName ? displayName : displayAddress}</span>
-          {calculatedWeight && <div className="meta text-color--3">Voting Weight: {calculatedWeight}%</div>}
+          {calculatedWeight && <div className="meta text-color--3">Voting Weight: {calculatedWeight}</div>}
         </div>
       </div>
     );
@@ -288,7 +288,8 @@ const DelegateModal = ({ state }: DelegateModalProps) => {
                       <span className="L4 meta text-input-view__help-text__description">•</span>
                       {totalVotes && (
                         <span className="L4 meta text-input-view__help-text__description">
-                          Voting Weight: {((Number(knownDelegate.votes) / totalVotes) * 100).toFixed(2)}%
+                          Voting Weight:{' '}
+                          {Format.rate(toBigInt(Number(knownDelegate.votes) / totalVotes, FACTOR_PRECISION))}
                         </span>
                       )}
                     </>
@@ -329,9 +330,7 @@ const DelegateModal = ({ state }: DelegateModalProps) => {
           <Wallet className="svg--icon--1 svg--wallet" />
         </div>
         <div className="vote-transaction-modal__block">
-          <h4 className="heading heading--emphasized L4">
-            {voteNumberString}.{voteDecimalString} Votes
-          </h4>
+          <h4 className="heading heading--emphasized L4">{formattedVotes} Votes</h4>
           {delegatee ? (
             <p className="L4 meta vote-transaction-modal__block__description">
               Delegating to: {getShortAddress(delegatee)}
