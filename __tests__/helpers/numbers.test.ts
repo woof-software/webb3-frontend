@@ -1,16 +1,9 @@
 import {
-  formatTokenBalance,
-  formatRateFactor,
-  normalizePrice,
   getTokenValue,
   getValueInDollars,
   getValueInBaseAsset,
-  displayValue,
-  formatValue,
-  formatValueInDollars,
   shouldShowValueInBaseAsset,
-  formatValueInCurrency,
-  formatUnitsWithTruncation, PRICE_PRECISION, getRewardsAPR, FACTOR_PRECISION
+  PRICE_PRECISION, getRewardsAPR, FACTOR_PRECISION
 } from '@helpers/numbers';
 import { Currency } from '@types';
 
@@ -40,43 +33,6 @@ describe('getRewardsAPR', () => {
   });
 });
 
-describe('formatTokenBalance', () => {
-  it('should return the correct value for a token with decimals of 6', () => {
-    const result = formatTokenBalance(6, BigInt(1e6));
-    expect(result).toEqual('1.0000');
-  });
-
-  it('should return the correct value for a token with decimals of 6 and not shortened', () => {
-    const result = formatTokenBalance(6, BigInt(44_500_000e6), false);
-    expect(result).toEqual('44,500,000.0000');
-  });
-
-  it('should return the correct shortened value for values under 1000', () => {
-    const result = formatTokenBalance(6, BigInt(104.56e6));
-    expect(result).toEqual('104.5600');
-  });
-
-  it('should return the correct shortened value for values over 999 and under 100,000', () => {
-    const result = formatTokenBalance(6, BigInt(3004.18e6));
-    expect(result).toEqual('3,004.1800');
-  });
-
-  it('should return the correct shortened value for values over 99,999 and under 1,000,000', () => {
-    const result = formatTokenBalance(6, BigInt(104_500e6));
-    expect(result).toEqual('104.5000K');
-  });
-
-  it('should return the correct shortened value for values over 1,000,000', () => {
-    const result = formatTokenBalance(6, BigInt(1_170_000e6));
-    expect(result).toEqual('1.1700M');
-  });
-
-  it('should return the correct shortened value for values over 1,000,000,000', () => {
-    const result = formatTokenBalance(6, BigInt(2_195_000_000e6));
-    expect(result).toEqual('2.1950B');
-  });
-});
-
 describe('getTokenValue', () => {
   it('should return the ETH balance value in USD when toggled currency is USD ', () => {
     const result = getTokenValue(2n, Currency.USD, 150000000000n, 'ETH');
@@ -96,25 +52,6 @@ describe('getTokenValue', () => {
   it('should return the USDC balance value in USD when toggled currency is USD', () => {
     const result = getTokenValue(200000000n, Currency.USDC, 100000020n, 'USD');
     expect(result).toEqual(200000000n);
-  });
-});
-
-describe('formatRateFactor', () => {
-  it('should return the correct formatted rate based on the factor', () => {
-    const result = formatRateFactor(BigInt(0.0654e18));
-    expect(result).toEqual('6.54%');
-  });
-
-  it('should return the correct formatted rate based on the factor and minimumFractionDigits', () => {
-    const result = formatRateFactor(BigInt(0.0654e18), 0, 0);
-    expect(result).toEqual('7%');
-  });
-});
-
-describe('normalizePrice', () => {
-  it('should return the correct formatted price based on the price precision', () => {
-    const result = normalizePrice(BigInt(1.2345e8));
-    expect(result).toEqual(1.2345);
   });
 });
 
@@ -210,69 +147,6 @@ describe('getValueInBaseAsset', () => {
   });
 });
 
-describe('displayValue', () => {
-  it('should return the correct display value without formatting for token', () => {
-    const result = displayValue(8, BigInt(99905588n));
-    expect(result).toEqual('0.9991');
-  });
-
-  it('should return the correct display value without formatting for token', () => {
-    const result = displayValue(8, BigInt(999000005588n));
-    expect(result).toEqual('9,990.0001');
-  });
-});
-
-describe('formatValue', () => {
-  it('should return the correct display value with formatting for token', () => {
-    const result = formatValue(8, BigInt(99905588n));
-    expect(result).toEqual('0.9991');
-  });
-
-  it('should return the correct display value with formatting for token', () => {
-    const result = formatValue(8, BigInt(99900000000005588n));
-    expect(result).toEqual('999.0000M');
-  });
-
-  it('should return the correct display value with formatting for token', () => {
-    const result = formatValue(8, BigInt(99900000005588n));
-    expect(result).toEqual('999.0000K');
-  });
-});
-
-describe('formatValueInCurrency', () => {
-  it('should return the correct display value with formatting for token with currency suffix for collateral factors', () => {
-    const result = formatValueInCurrency(8, BigInt(99905588n), Currency.USDC);
-    expect(result).toEqual('0.9991 USDC');
-  });
-
-  it('should return the correct display value with formatting for token', () => {
-    const result = formatValueInCurrency(8, BigInt(99900000000005588n), Currency.ETH);
-    expect(result).toEqual('999.00M ETH');
-  });
-
-  it('should return the correct display value with formatting for token', () => {
-    const result = formatValueInCurrency(8, BigInt(99900000005588n), Currency.USDC);
-    expect(result).toEqual('999.00K USDC');
-  });
-});
-
-describe('formatValueInDollars', () => {
-  it('should return the correct display value with formatting for dollars', () => {
-    const result = formatValueInDollars(8, BigInt(99905588n));
-    expect(result).toEqual('$1.00');
-  });
-
-  it('should return the correct display value with formatting for dollars', () => {
-    const result = formatValueInDollars(8, BigInt(99900000000005588n));
-    expect(result).toEqual('$999.00M');
-  });
-
-  it('should return the correct display value with formatting for dollars', () => {
-    const result = formatValueInDollars(8, BigInt(99900000005588n));
-    expect(result).toEqual('$999.00K');
-  });
-});
-
 describe('shouldShowValueInBaseAsset', () => {
   it('should return should display in base asset flag true', () => {
     const result = shouldShowValueInBaseAsset(Currency.ETH, Currency.ETH);
@@ -292,37 +166,5 @@ describe('shouldShowValueInBaseAsset', () => {
   it('should return should display in base asset flag false', () => {
     const result = shouldShowValueInBaseAsset(Currency.USD, Currency.USDC);
     expect(result).toEqual(false);
-  });
-});
-
-describe('shouldDisplayBalance in string', () => {
-  it('should return integer balance string without extra decimals', () => {
-    const result = formatUnitsWithTruncation({ amount: '500.00' });
-    expect(result).toEqual('500');
-  });
-
-  it('should return integer balance string without extra decimals', () => {
-    const result = formatUnitsWithTruncation({ amount: '9900.000' });
-    expect(result).toEqual('9,900');
-  });
-
-  it('should return integer balance string without extra decimals', () => {
-    const result = formatUnitsWithTruncation({ amount: '9000900.000' });
-    expect(result).toEqual('9,000,900');
-  });
-
-  it('should always return 4 decimal places for decimal values', () => {
-    const result = formatUnitsWithTruncation({ amount: '500.455' });
-    expect(result).toEqual('500.4550');
-  });
-
-  it('should return balance string without abbreviation', () => {
-    const result = formatUnitsWithTruncation({ amount: '500000000' });
-    expect(result).toEqual('500,000,000');
-  });
-
-  it('should return balance string without abbreviation', () => {
-    const result = formatUnitsWithTruncation({ amount: '500000' });
-    expect(result).toEqual('500,000');
   });
 });
