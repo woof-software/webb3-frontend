@@ -11,6 +11,9 @@ type AmountOptions = { view?: View; roundUp?: boolean };
 
 const COMPACT_FROM = 100_000n;
 
+// From 0.99995 a price rounds to 1 with 4 significant digits, so it is shown as $1.00.
+const PRICE_ROUNDS_TO_ONE = PRICE_SCALE - PRICE_SCALE / 20_000n;
+
 // The value goes to Intl as a decimal string, so it is rounded once and without float error.
 const formatDecimal = (
   value: bigint,
@@ -140,6 +143,7 @@ export const inCurrency = (
  * currency with its symbol. Rounds to the nearest value.
  * @example
  * price(125_000_000_000n) -> '$1,250.00'
+ * price(99_996_000n) -> '$1.00'
  * price(4_321_490n) -> '$0.04321'
  * price(41_200n, Currency.WETH) -> '0.000412 WETH'
  */
@@ -149,7 +153,7 @@ export const price = (
 ) => {
   const options: Intl.NumberFormatOptions = {};
 
-  if (value >= PRICE_SCALE) {
+  if (value >= PRICE_ROUNDS_TO_ONE) {
     options.minimumFractionDigits = 2;
     options.maximumFractionDigits = 2;
   } else {

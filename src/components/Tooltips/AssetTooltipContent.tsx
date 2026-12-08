@@ -1,5 +1,5 @@
 import * as Format from '@helpers/format';
-import { getCapacity, PRICE_PRECISION, getTokenValue } from '@helpers/numbers';
+import { getCapacity, getTokenValue } from '@helpers/numbers';
 import { BaseAssetWithAccountState, Currency, TokenWithAccountState, TokenWithState } from '@types';
 
 type AssetTooltipContentProps = {
@@ -10,7 +10,7 @@ type AssetTooltipContentProps = {
 };
 
 const AssetTooltipContent = ({ asset, baseAsset, currency, isHydrated = false }: AssetTooltipContentProps) => {
-  let price = Format.amount(asset.price, PRICE_PRECISION, { view: 'standard' });
+  let price = Format.price(asset.price);
 
   let getContent = (price: string) => (
     <>
