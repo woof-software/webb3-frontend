@@ -11,15 +11,15 @@ import Tooltip from '@components/Tooltip';
 import { NetRatesTooltipView } from '@components/Tooltips/NetRatesTooltip';
 import { CHAINS, INACTIVE_CHAIN_IDS } from '@constants/chains';
 import { assetIconForAssetSymbol, iconNameForChainId } from '@helpers/assets';
+import * as Format from '@helpers/format';
 import { InstitutionalWhitelistStatus } from '@helpers/institutionalWhitelist';
 import { getMarket, getMarketDescriptors } from '@helpers/markets';
-import { BASE_FACTOR, formatRateFactor, formatValueInDollars, PRICE_PRECISION } from '@helpers/numbers';
+import { PRICE_PRECISION } from '@helpers/numbers';
 import { useMarkets } from '@hooks/useMarkets';
 import useOnClickOutside from '@hooks/useOnClickOutside';
 
 import { LatestMarketSummaries, MarketSummary, StateType } from '../../../types';
 import { BoostedRateInfo } from '../BoostedRateInfo';
-import { formatPercentage } from '../helpers/rateModelLines';
 
 import InstitutionalRateInfo from './InstitutionalRateInfo';
 
@@ -317,10 +317,10 @@ const PanelRow = ({ marketSummary, institutionalWhitelistStatus }: PanelRowProps
   const market = getMarket(markets, marketSummary.chainId, marketSummary.comet.address);
   const showNewBadge = market?.isNew === true;
 
-  const utilization = formatPercentage((Number(marketSummary.utilization) / Number(BASE_FACTOR)) * 100, 2);
+  const utilization = Format.rate(marketSummary.utilization);
 
-  const netEarnAPR = formatRateFactor(marketSummary.supplyAPR + marketSummary.supplyRewardsAPR);
-  const netBorrowAPR = formatRateFactor(marketSummary.borrowAPR - marketSummary.borrowRewardsAPR);
+  const netEarnAPR = Format.rate(marketSummary.supplyAPR + marketSummary.supplyRewardsAPR);
+  const netBorrowAPR = Format.rate(marketSummary.borrowAPR - marketSummary.borrowRewardsAPR);
 
   const hasEarnRewards = marketSummary.supplyRewardsAPR > 0n;
   const hasBorrowRewards = marketSummary.borrowRewardsAPR > 0n;
@@ -456,17 +456,17 @@ const PanelRow = ({ marketSummary, institutionalWhitelistStatus }: PanelRowProps
       </td>
       <td>
         <div className="body text-color--1 L3">
-          {isError ? <span className="text-color--3">N/A</span> : formatValueInDollars(PRICE_PRECISION, marketSummary.totalSupplyValue)}
+          {isError ? <span className="text-color--3">N/A</span> : Format.usd(marketSummary.totalSupplyValue, PRICE_PRECISION)}
         </div>
       </td>
       <td>
         <div className="body text-color--1 L3">
-          {isError ? <span className="text-color--3">N/A</span> : formatValueInDollars(PRICE_PRECISION, marketSummary.totalBorrowValue)}
+          {isError ? <span className="text-color--3">N/A</span> : Format.usd(marketSummary.totalBorrowValue, PRICE_PRECISION)}
         </div>
       </td>
       <td>
         <div className="body text-color--1 L3">
-          {isError ? <span className="text-color--3">N/A</span> : formatValueInDollars(PRICE_PRECISION, marketSummary.totalCollateralValue)}
+          {isError ? <span className="text-color--3">N/A</span> : Format.usd(marketSummary.totalCollateralValue, PRICE_PRECISION)}
         </div>
       </td>
       <td>

@@ -293,7 +293,7 @@ describe('the wrapped route through the normal form, queue and comparison', () =
     expect(value.write.approve).not.toHaveBeenCalled();
 
     expect(within(desktopQueue()).getByText('Supply USDC')).toBeInTheDocument();
-    expect(within(desktopQueue()).getByText('100.0000')).toBeInTheDocument();
+    expect(within(desktopQueue()).getByText('100')).toBeInTheDocument();
     // After the queued supply, the balance is 350 USDC; before it, 250 USDC.
     expect(screen.getByText('After Transaction')).toBeInTheDocument();
     expect(headline()).toHaveTextContent('350.00');
@@ -304,7 +304,7 @@ describe('the wrapped route through the normal form, queue and comparison', () =
     await user.clear(input);
     await user.type(input, '200');
     await user.click(formButton('Update Action'));
-    expect(within(desktopQueue()).getByText('200.0000')).toBeInTheDocument();
+    expect(within(desktopQueue()).getByText('200')).toBeInTheDocument();
     expect(headline()).toHaveTextContent('450.00');
 
     // Remove it.
@@ -362,7 +362,7 @@ describe('the wrapped route through the normal form, queue and comparison', () =
     await user.click(formButton('Add Action'));
 
     expect(within(desktopQueue()).getByText('Withdraw USDC')).toBeInTheDocument();
-    expect(headline()).toHaveTextContent('0.00');
+    expect(headline()).toHaveTextContent('$0');
 
     await user.click(within(desktopQueue()).getByRole('button', { name: 'Submit Transaction' }));
 
@@ -387,14 +387,14 @@ describe('the wrapped route through the normal form, queue and comparison', () =
     await user.click(formButton('Add Action'));
 
     const row = within(desktopQueue()).getByText('Withdraw USDC').closest('.action-queue-item') as HTMLElement;
-    expect(row).toHaveTextContent('260.0000');
-    expect(row).not.toHaveTextContent('250.0000');
+    expect(row).toHaveTextContent('259.9999');
+    expect(row).not.toHaveTextContent('250');
 
     view.rerender(<Dashboard value={lending(undefined)} state={mixed} />);
 
     expect(row.querySelector('.action-queue-item__balance .load-spinner--new')).not.toBeNull();
     expect(row).not.toHaveTextContent(/share/i);
-    expect(row).not.toHaveTextContent('260.0000');
+    expect(row).not.toHaveTextContent('259.9999');
   });
 
   it('says in the masthead notice and the Withdraw helper text how much of the balance is supplied to Comet directly', async () => {
@@ -404,12 +404,12 @@ describe('the wrapped route through the normal form, queue and comparison', () =
     view.rerender(<Dashboard value={value} state={stateWithDirectSupply(10_000_000n)} />);
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      '10.0000 USDC of your balance is supplied to Comet directly, outside the wrapper. Withdraw takes it out first.'
+      '10 USDC of your balance is supplied to Comet directly, outside the wrapper. Withdraw takes it out first.'
     );
     await openForm(user, screen.getByRole('button', { name: 'Withdraw USDC' }));
     expect(
       screen.getAllByText(
-        '10.0000 USDC of this balance is supplied to Comet directly. Withdraw takes it out first, then the rest through the wrapper, each in its own transaction.'
+        '10 USDC of this balance is supplied to Comet directly. Withdraw takes it out first, then the rest through the wrapper, each in its own transaction.'
       )[0]
     ).toBeInTheDocument();
   });
@@ -430,7 +430,7 @@ describe('the wrapped route through the normal form, queue and comparison', () =
     view.rerender(<Dashboard value={value} state={stateWithDirectSupply(10_000_000n)} />);
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      /^10\.0000 USDC of your balance is supplied to Comet directly, outside the wrapper\.$/
+      /^10 USDC of your balance is supplied to Comet directly, outside the wrapper\.$/
     );
   });
 

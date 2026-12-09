@@ -1,6 +1,7 @@
 import IconTextPair, { IconTextPairSize } from '@components/IconTextPair';
 import PanelWithHeader from '@components/PanelWithHeader';
-import { formatTokenBalance, getTokenValue, PRICE_PRECISION } from '@helpers/numbers';
+import * as Format from '@helpers/format';
+import { BASE_FACTOR, getTokenValue } from '@helpers/numbers';
 import { StateType, BaseAssetWithState, Currency } from '@types';
 
 type MarketStatsPanelLoading = [StateType.Loading];
@@ -37,13 +38,6 @@ const defaultPanelContent = {
   baseAssetSymbol: '',
 };
 
-function formatCollateralization(totalSupply: bigint, totalBorrow: bigint): string {
-  if (totalBorrow === 0n) {
-    return 'N/A';
-  }
-  return (Number((totalSupply * 10n ** 10n) / totalBorrow) / 1e8).toFixed(2) + '%';
-}
-
 function getMarketStatsPanelContent(state: MarketStatsPanelState): MarketStatsPanelContent {
   const [panelState] = state;
   if (panelState === StateType.Loading) {
@@ -54,25 +48,20 @@ function getMarketStatsPanelContent(state: MarketStatsPanelState): MarketStatsPa
     const { baseAsset, reserves, totalBorrow, totalSupply, currency } = state[1];
 
     const { symbol: baseAssetSymbol, baseAssetPriceInDollars } = baseAsset;
-    const currencyToUse = currency;
 
-    const reservesValue = getTokenValue(reserves, currency, baseAssetPriceInDollars, baseAssetSymbol);
-
-    const totalSupplyValue = getTokenValue(totalSupply, currency, baseAssetPriceInDollars, baseAssetSymbol);
-
-    const availableLiquidityValue = getTokenValue(
-      totalSupply + reserves - totalBorrow,
-      currency,
-      baseAssetPriceInDollars,
-      baseAssetSymbol
-    );
+    const inCurrency = (value: bigint) =>
+      Format.inCurrency(
+        getTokenValue(value, currency, baseAssetPriceInDollars, baseAssetSymbol),
+        baseAsset.decimals,
+        currency
+      );
 
     return {
-      baseAssetPrice: formatTokenBalance(PRICE_PRECISION, baseAssetPriceInDollars, false, Currency.USD),
-      reserves: formatTokenBalance(baseAsset.decimals, reservesValue, true, currencyToUse),
-      totalSupply: formatTokenBalance(baseAsset.decimals, totalSupplyValue, true, currencyToUse),
-      collateralization: formatCollateralization(totalSupply, totalBorrow),
-      availableLiquidity: formatTokenBalance(baseAsset.decimals, availableLiquidityValue, true, currencyToUse),
+      baseAssetPrice: Format.price(baseAssetPriceInDollars),
+      reserves: inCurrency(reserves),
+      totalSupply: inCurrency(totalSupply),
+      collateralization: totalBorrow === 0n ? 'N/A' : Format.rate((totalSupply * BASE_FACTOR) / totalBorrow),
+      availableLiquidity: inCurrency(totalSupply + reserves - totalBorrow),
       currency,
       baseAssetSymbol,
     };

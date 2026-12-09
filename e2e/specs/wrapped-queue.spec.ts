@@ -95,7 +95,7 @@ test.describe('Anchorage on Ethereum USDC through the normal queue', { tag: ['@C
     expect(approveCall.args).toEqual([WRAPPER_USDC, SUPPLY]);
     await expect(page.getByText('Approval Pending').first()).toBeVisible();
     await expect(page.getByText('After Transaction')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: /^100\s*\.0000$/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: /^100$/ })).toBeVisible();
     await expectNoDialog(page);
     const approveHash = ((await wallet.approve(approveRequest.id)) as WalletRequest).result as Hash;
     await minedOnFork(fork, approveHash, { from: account, to: USDC });
@@ -180,7 +180,7 @@ test.describe('Anchorage on Ethereum USDC through the normal queue', { tag: ['@C
     await page.getByRole('button', { name: 'Approve & Add' }).first().click();
     // The bottom sheet's queue, as production's, with the approval asked for and nothing else.
     await expect(page.getByText('1 Pending Action', { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: /^25\s*\.0000$/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: /^25$/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Submit Transaction' }).last()).toBeVisible();
     const approveRequest = await nextRequest(wallet, 'eth_sendTransaction', seen);
     const approveTransaction = checkTransactionRequest(approveRequest, { account, appOrigin, to: USDC });

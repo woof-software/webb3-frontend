@@ -1,14 +1,9 @@
 import { SwitchToggle } from '@components/Icons/SwitchToggle';
 import MarketNetworkIcon from '@components/MarketNetworkIcon';
+import NumberWithMutedFraction from '@components/NumberWithMutedFraction';
 import { useCurrencyContext } from '@contexts/CurrencyContext';
 
-export const BalanceValue = ({
-  wholeNumberBalanceValue,
-  fractionalNumberBalanceValue,
-}: {
-  wholeNumberBalanceValue: string;
-  fractionalNumberBalanceValue: string;
-}) => {
+export const BalanceValue = ({ value }: { value: string }) => {
   const { currency, showCurrencyToggle } = useCurrencyContext();
   return (
     <h1 className="L0 heading heading--emphasized">
@@ -18,10 +13,7 @@ export const BalanceValue = ({
           <MarketNetworkIcon icon={currency} />
         </span>
       )}
-      <span style={{}}>{wholeNumberBalanceValue}</span>
-      <span className={`text-color--${currency === 'USD' ? '1' : '2'}`}>{`.${fractionalNumberBalanceValue
-        .replace('ETH', '')
-        .replace('USDC', '')}`}</span>
+      <NumberWithMutedFraction value={value} fractionClassName={`text-color--${currency === 'USD' ? '1' : '2'}`} />
     </h1>
   );
 };

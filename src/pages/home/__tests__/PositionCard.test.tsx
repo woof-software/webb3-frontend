@@ -154,7 +154,7 @@ describe('the position card queue on the wrapped route', () => {
     const max: Action = [ActionType.Withdraw, BASE_ASSET, MAX_UINT256];
     const loaded = renderCard({ actions: [max] });
     expect(loaded.desktop).toHaveTextContent('Withdraw USDC');
-    expect(loaded.desktop).toHaveTextContent('249.9900');
+    expect(loaded.desktop).toHaveTextContent('249.99');
     loaded.unmount();
 
     const unknown = renderCard({ actions: [max], rules: { fullExitCash: undefined, maxPartialWithdrawal: undefined } });

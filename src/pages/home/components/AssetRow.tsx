@@ -2,13 +2,15 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 
 import DetailSheet from '@components/DetailSheet';
 import { ArrowDown, ArrowUp, CircleExclamationSmall, Close, Minus, Plus } from '@components/Icons';
+import NumberWithMutedFraction from '@components/NumberWithMutedFraction';
 import Tooltip from '@components/Tooltip';
 import AssetTooltipContent from '@components/Tooltips/AssetTooltipContent';
 import UnwrappedAssetTooltipContent from '@components/Tooltips/UnwrappedAssetTooltipContent';
 import { useCurrencyContext } from '@contexts/CurrencyContext';
 import { displayTextForActionType } from '@helpers/actions';
 import { assetIconForAssetSymbol } from '@helpers/assets';
-import { formatTokenBalance, PRICE_PRECISION, getTokenValue, formatValue, displayValue } from '@helpers/numbers';
+import * as Format from '@helpers/format';
+import { PRICE_PRECISION, getTokenValue } from '@helpers/numbers';
 import {
   Action,
   ActionType,
@@ -116,7 +118,7 @@ function getFormattedState(state: AssetRowNoWallet | AssetRowHydrated, currency:
       asset,
       assetRowModifier:  isCollateralError ? ' asset-row--error' : '',
       collateralValue: null,
-      assetBalance: <p className="body text-color--3">0.0000</p>,
+      assetBalance: <p className="body text-color--3">0</p>,
       displayWalletBalance: '',
       buttons,
       tooltipContent,
@@ -140,7 +142,7 @@ function getFormattedState(state: AssetRowNoWallet | AssetRowHydrated, currency:
   const assetRowModifier =
     (pendingAction !== undefined ? ` asset-row--active` : '') + (isCollateralError ? ' asset-row--error' : '');
   const formattedWalletBalance = (
-    <p className="L2 meta">&nbsp;•&nbsp;{formatValue(decimals, walletBalance)} in wallet</p>
+    <p className="L2 meta">&nbsp;•&nbsp;{Format.amount(walletBalance, decimals)} in wallet</p>
   );
 
   // If this asset has a matching unwrapped version we need to also add
@@ -192,7 +194,7 @@ function getFormattedState(state: AssetRowNoWallet | AssetRowHydrated, currency:
       >
         {icon}
         <span className="mobile-only button__mobile-info">{actionDescription}</span>
-        <span>{formatTokenBalance(decimals, amount, true)}</span>
+        <span>{Format.amount(amount, decimals)}</span>
         <span className="mobile-only button__mobile-info">{token.symbol}</span>
       </button>
     );
@@ -228,18 +230,16 @@ function getFormattedState(state: AssetRowNoWallet | AssetRowHydrated, currency:
   }
 
   if (balanceToUse > 0n) {
-    const [wholeNumber, fractionalNumber] = displayValue(decimals, balanceToUse).split('.');
     const valueToFormat = getTokenValue(balanceToUse * price, currency, baseAssetPriceInDollars, symbol);
     return {
       asset,
       assetRowModifier,
       collateralValue: (
-        <p className={`L2 meta`}>{formatTokenBalance(decimals + PRICE_PRECISION, valueToFormat, true, currency)}</p>
+        <p className={`L2 meta`}>{Format.inCurrency(valueToFormat, decimals + PRICE_PRECISION, currency)}</p>
       ),
       assetBalance: (
         <p className="body text-color--1">
-          {wholeNumber}
-          <span className="text-color--3">{`.${fractionalNumber}`}</span>
+          <NumberWithMutedFraction value={Format.amount(balanceToUse, decimals, { view: 'standard' })} />
         </p>
       ),
       displayWalletBalance: formattedWalletBalance,
@@ -252,11 +252,7 @@ function getFormattedState(state: AssetRowNoWallet | AssetRowHydrated, currency:
       asset,
       assetRowModifier,
       collateralValue: null,
-      assetBalance: (
-        <p className={`body text-color--${walletBalance > 0n ? '1' : '3'}`}>
-          0<span className="text-color--3">{`.0000`}</span>
-        </p>
-      ),
+      assetBalance: <p className={`body text-color--${walletBalance > 0n ? '1' : '3'}`}>0</p>,
       displayWalletBalance: formattedWalletBalance,
       buttons,
       tooltipContent,

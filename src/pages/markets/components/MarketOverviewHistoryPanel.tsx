@@ -1,7 +1,8 @@
 import { parse, format } from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
 
-import { PRICE_PRECISION, formatValueInDollars } from '@helpers/numbers';
+import * as Format from '@helpers/format';
+import { PRICE_PRECISION } from '@helpers/numbers';
 import { HistoricalMarketSummaries } from '@types';
 
 type MarketOverviewHistoryPanelProps = {
@@ -30,7 +31,7 @@ const MarketOverviewHistoryPanel = ({ historicalMarketSummaries }: MarketOvervie
       <div className="market-overview-history-panel__overview L1">
         <div>
           <label className="label text-color--2">Total Supply</label>
-          <h1 className="heading heading--emphasized L0">{formatValueInDollars(PRICE_PRECISION, totalSupply)}</h1>
+          <h1 className="heading heading--emphasized L0">{Format.usd(totalSupply, PRICE_PRECISION)}</h1>
         </div>
 
         <div className="market-overview-history-panel__overview__breakdown L2">
@@ -39,23 +40,21 @@ const MarketOverviewHistoryPanel = ({ historicalMarketSummaries }: MarketOvervie
               <div className="market-overview-history-panel__dot" />
               Earning
             </label>
-            <h2 className="heading heading--emphasized">{formatValueInDollars(PRICE_PRECISION, totalEarnValue)}</h2>
+            <h2 className="heading heading--emphasized">{Format.usd(totalEarnValue, PRICE_PRECISION)}</h2>
           </div>
           <div>
             <label className="label text-color--borrow">
               <div className="market-overview-history-panel__dot" />
               Borrowing
             </label>
-            <h2 className="heading heading--emphasized">{formatValueInDollars(PRICE_PRECISION, totalBorrowValue)}</h2>
+            <h2 className="heading heading--emphasized">{Format.usd(totalBorrowValue, PRICE_PRECISION)}</h2>
           </div>
           <div>
             <label className="label text-color--2">
               <div className="market-overview-history-panel__dot" />
               Collateral
             </label>
-            <h2 className="heading heading--emphasized">
-              {formatValueInDollars(PRICE_PRECISION, totalCollateralValue)}
-            </h2>
+            <h2 className="heading heading--emphasized">{Format.usd(totalCollateralValue, PRICE_PRECISION)}</h2>
           </div>
         </div>
       </div>

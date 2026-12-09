@@ -13,8 +13,7 @@ type VoteModalHydrated = [
     proposal: Proposal | undefined;
     screen: VoteModalScreenEnum;
     transaction: Transaction | undefined;
-    voteNumberString: string;
-    voteDecimalString: string;
+    formattedVotes: string;
     setScreen: (screen: VoteModalScreenEnum) => void;
     onRequestClose: () => void;
     onCastVote: (proposalId: bigint, support: VoteValueEnum, reason: string) => void;
@@ -44,8 +43,7 @@ const VoteModal = ({ state }: VoteModalProps) => {
     proposal,
     screen,
     transaction,
-    voteNumberString,
-    voteDecimalString,
+    formattedVotes,
     onRequestClose,
     onCastVote,
     setScreen,
@@ -204,9 +202,7 @@ const VoteModal = ({ state }: VoteModalProps) => {
           <Wallet className="svg--icon--1 svg--wallet" />
         </div>
         <div className="vote-transaction-modal__block">
-          <h4 className="heading heading--emphasized L4">
-            {voteNumberString}.{voteDecimalString} Votes
-          </h4>
+          <h4 className="heading heading--emphasized L4">{formattedVotes} Votes</h4>
 
           <p className="L4 meta vote-transaction-modal__block__description">
             {voteText} Proposal {Number(proposal.id)}

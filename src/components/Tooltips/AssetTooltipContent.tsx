@@ -1,12 +1,5 @@
-import {
-  formatTokenBalance,
-  formatRateFactor,
-  getCapacity,
-  PRICE_PRECISION,
-  getTokenValue,
-  formatValue,
-  displayValue,
-} from '@helpers/numbers';
+import * as Format from '@helpers/format';
+import { getCapacity, getTokenValue } from '@helpers/numbers';
 import { BaseAssetWithAccountState, Currency, TokenWithAccountState, TokenWithState } from '@types';
 
 type AssetTooltipContentProps = {
@@ -17,7 +10,7 @@ type AssetTooltipContentProps = {
 };
 
 const AssetTooltipContent = ({ asset, baseAsset, currency, isHydrated = false }: AssetTooltipContentProps) => {
-  let price = displayValue(PRICE_PRECISION, asset.price);
+  let price = Format.price(asset.price);
 
   let getContent = (price: string) => (
     <>
@@ -27,11 +20,11 @@ const AssetTooltipContent = ({ asset, baseAsset, currency, isHydrated = false }:
       </div>
       <div className="tooltip__definition-list__item">
         <dt>Collateral Factor</dt>
-        <dd>{formatRateFactor(asset.collateralFactor, 0, 0)}</dd>
+        <dd>{Format.factor(asset.collateralFactor)}</dd>
       </div>
       <div className="tooltip__definition-list__item">
         <dt>Liquidation Factor</dt>
-        <dd>{formatRateFactor(asset.liquidateCollateralFactor, 0, 0)}</dd>
+        <dd>{Format.factor(asset.liquidateCollateralFactor)}</dd>
       </div>
     </>
   );
@@ -40,21 +33,21 @@ const AssetTooltipContent = ({ asset, baseAsset, currency, isHydrated = false }:
     const assetWithAccountState = asset as TokenWithAccountState;
     const { symbol, baseAssetPriceInDollars } = baseAsset;
     const oraclePriceInDollars = getTokenValue(asset.price, currency, baseAssetPriceInDollars, symbol);
-    price = formatTokenBalance(PRICE_PRECISION, oraclePriceInDollars, false, currency);
+    price = Format.price(oraclePriceInDollars, currency);
 
-    const balance = formatValue(assetWithAccountState.decimals, assetWithAccountState.balance);
+    const balance = Format.amount(assetWithAccountState.balance, assetWithAccountState.decimals);
     const rawBorrowCapacity = getCapacity('borrow', baseAsset.decimals, baseAsset.price, baseAsset.symbol, [
       assetWithAccountState,
     ]);
     const borrowCapacityValue = getTokenValue(rawBorrowCapacity, currency, baseAssetPriceInDollars, symbol);
-    const borrowCapacity = formatTokenBalance(baseAsset.decimals, borrowCapacityValue, false, currency);
-    const walletBalance = formatValue(assetWithAccountState.decimals, assetWithAccountState.walletBalance);
+    const borrowCapacity = Format.inCurrency(borrowCapacityValue, baseAsset.decimals, currency, { view: 'standard' });
+    const walletBalance = Format.amount(assetWithAccountState.walletBalance, assetWithAccountState.decimals);
 
     const rawBorrowPotential = getCapacity('borrow', baseAsset.decimals, baseAsset.price, baseAsset.symbol, [
       { ...assetWithAccountState, balance: assetWithAccountState.walletBalance },
     ]);
     const borrowPotentialValue = getTokenValue(rawBorrowPotential, currency, baseAssetPriceInDollars, symbol);
-    const borrowPotential = formatTokenBalance(baseAsset.decimals, borrowPotentialValue, false, currency);
+    const borrowPotential = Format.inCurrency(borrowPotentialValue, baseAsset.decimals, currency, { view: 'standard' });
 
     getContent = (price) => (
       <>
@@ -64,11 +57,11 @@ const AssetTooltipContent = ({ asset, baseAsset, currency, isHydrated = false }:
         </div>
         <div className="tooltip__definition-list__item">
           <dt>Collateral Factor</dt>
-          <dd>{formatRateFactor(asset.collateralFactor, 0, 0)}</dd>
+          <dd>{Format.factor(asset.collateralFactor)}</dd>
         </div>
         <div className="tooltip__definition-list__item">
           <dt>Liquidation Factor</dt>
-          <dd>{formatRateFactor(asset.liquidateCollateralFactor, 0, 0)}</dd>
+          <dd>{Format.factor(asset.liquidateCollateralFactor)}</dd>
         </div>
         <div className="divider"></div>
         <div className="tooltip__definition-list__item">

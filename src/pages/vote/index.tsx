@@ -2,8 +2,8 @@ import { useState } from 'react';
 
 import { isTestnet } from '@constants/chains';
 import type { Web3 } from '@contexts/Web3Context';
+import * as Format from '@helpers/format';
 import { PreEstimatedAction } from '@helpers/gasEstimator';
-import { formatTokenBalance } from '@helpers/numbers';
 import { AddTransaction } from '@hooks/useTransactionManager';
 import { GovTransactionsEnum, useWriteVoteState } from '@hooks/useWriteVoteState';
 import {
@@ -59,7 +59,7 @@ const Vote = ({ web3, estimatedGasMap, transactions, addTransaction, switchWrite
       StateType.NoWallet,
       {
         label: 'Votes',
-        value: ['0', '0000'],
+        value: '0',
       },
     ];
 
@@ -93,14 +93,14 @@ const Vote = ({ web3, estimatedGasMap, transactions, addTransaction, switchWrite
     } = voteStateData as VoteAccountState;
     const { delegateType, votes, balance } = compAccount as CompAccount;
     let heroLabel = '';
-    let [heroNumberValue, heroDecimalValue]: [string, string] = ['', ''];
+    let heroValue = '';
 
     if (delegateType === DelegateTypeEnum.Delegated) {
       heroLabel = 'Delegated Votes';
-      [heroNumberValue, heroDecimalValue] = formatTokenBalance(decimals, balance).split('.');
+      heroValue = Format.amount(balance, decimals);
     } else {
       heroLabel = 'Votes';
-      [heroNumberValue, heroDecimalValue] = formatTokenBalance(decimals, votes).split('.');
+      heroValue = Format.amount(votes, decimals);
     }
 
     const castVoteTransaction = transactions.find(
@@ -113,7 +113,7 @@ const Vote = ({ web3, estimatedGasMap, transactions, addTransaction, switchWrite
       StateType.Hydrated,
       {
         label: heroLabel,
-        value: [heroNumberValue, heroDecimalValue],
+        value: heroValue,
         threshold: proposalThreshold,
         decimals,
         delegateType,
@@ -164,7 +164,7 @@ const Vote = ({ web3, estimatedGasMap, transactions, addTransaction, switchWrite
     ];
 
     // if user is already delegated, their votes show as 0, so we use their compBalance to determine votes 'reclaimed' or to be re-delegated
-    const [voteNumberString, voteDecimalString] = formatTokenBalance(decimals, votes ? votes : balance).split('.');
+    const formattedVotes = Format.amount(votes ? votes : balance, decimals);
 
     const delegateTransaction = transactions.find((transaction) => transaction.key === compAddress);
     const delegateModalScreen = !delegateTransaction
@@ -182,8 +182,7 @@ const Vote = ({ web3, estimatedGasMap, transactions, addTransaction, switchWrite
         compAccount,
         transaction: delegateTransaction,
         startScreen: delegateModalScreen,
-        voteNumberString,
-        voteDecimalString,
+        formattedVotes,
         onRequestClose: () => setDelegateModal(false),
         onDelegateTransaction: (delegatee: string) =>
           writeState.delegate(delegatee, estimatedGasMap.get(PreEstimatedAction.Delegate) || 0, chainId),
@@ -198,8 +197,7 @@ const Vote = ({ web3, estimatedGasMap, transactions, addTransaction, switchWrite
         proposal: voteProposal,
         screen: voteModalScreen,
         transaction: castVoteTransaction,
-        voteNumberString,
-        voteDecimalString,
+        formattedVotes,
         setScreen: (screen: VoteModalScreenEnum) => setVoteModalScreen(screen),
         onRequestClose: () => setVoteModal(false),
         onCastVote: (proposalId: bigint, support: VoteValueEnum, reason: string) =>

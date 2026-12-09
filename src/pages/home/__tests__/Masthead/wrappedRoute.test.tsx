@@ -3,7 +3,8 @@ import '@testing-library/jest-dom';
 import { ReactElement } from 'react';
 
 import { CurrencyManagerContext } from '@contexts/CurrencyContext';
-import { formatValueInDollars, getValueInDollars, PRICE_PRECISION } from '@helpers/numbers';
+import * as Format from '@helpers/format';
+import { getValueInDollars, PRICE_PRECISION } from '@helpers/numbers';
 import { getWrappedPositionValueInDollars, withWrappedSupply } from '@helpers/wrappedPositions';
 import { Theme } from '@hooks/useThemeManager';
 import { Action, ActionType, BaseAssetWithAccountState, Currency, StateType } from '@types';
@@ -129,7 +130,7 @@ describe('Masthead on the wrapped route', () => {
   it('shows a wrapped position Home adds to the base balance as the normal supply, with Withdraw', () => {
     renderMasthead(withWrappedSupply(emptyAccount, WRAPPED_VALUE), [], { currency: Currency.USDC });
 
-    expect(headline()).toHaveTextContent('250.1250');
+    expect(headline()).toHaveTextContent('250.125');
     expect(screen.getByText('Supplying')).toBeInTheDocument();
     expect(screen.getByText(/^\s*\S+ Net APR$/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Withdraw USDC' })).toBeEnabled();
@@ -145,12 +146,12 @@ describe('Masthead on the wrapped route', () => {
 
     const { unmount } = renderMasthead(before, [supply], options);
     expect(screen.getByText('After Transaction')).toBeInTheDocument();
-    expect(headline()).toHaveTextContent('1,250.1250');
+    expect(headline()).toHaveTextContent('1,250.12');
     unmount();
 
     renderMasthead(before, [supply], { ...options, compare: true });
     expect(screen.getByText('Before Transaction')).toBeInTheDocument();
-    expect(headline()).toHaveTextContent('250.1250');
+    expect(headline()).toHaveTextContent('250.125');
   });
 
   it('names the Net APR of a direct and wrapped supplier for the direct supply alone', () => {
@@ -160,7 +161,7 @@ describe('Masthead on the wrapped route', () => {
     });
 
     // The rate includes the supply rewards, which the wrapped supply does not earn.
-    expect(headline()).toHaveTextContent('5,254.5721');
+    expect(headline()).toHaveTextContent('5,254.57');
     expect(screen.getByText(/Direct supply Net APR/)).toBeInTheDocument();
   });
 
@@ -180,13 +181,13 @@ describe('Masthead on the wrapped route', () => {
       renderMasthead(borrower, [], { currency: Currency.USDC, wrappedSupplyApart: WRAPPED_VALUE });
 
       expect(screen.getByText('Borrowing')).toBeInTheDocument();
-      expect(headline()).toHaveTextContent('1,000.0000');
-      expect(screen.getByText('Plus 250.1250 USDC supplied through the wrapper')).toBeInTheDocument();
+      expect(headline()).toHaveTextContent('1,000');
+      expect(screen.getByText('Plus 250.125 USDC supplied through the wrapper')).toBeInTheDocument();
     });
 
     it.each<[string, BaseAssetWithAccountState, string, string]>([
-      ['USDC', MockBaseAssetWithAccountState, '$999.80', '$250.13'],
-      ['USDT', usdtAccount, '$999.00', '$250.00'],
+      ['USDC', MockBaseAssetWithAccountState, '$999.80', '$250.12'],
+      ['USDT', usdtAccount, '$999.01', '$249.99'],
     ])('shows the wrapped supply beneath a %s borrow in dollars', (_, baseAsset, borrowDollars, wrappedDollars) => {
       const borrowing = { ...baseAsset, balance: -1_000_000_000n };
       renderMasthead(borrowing, [], { currency: Currency.USD, wrappedSupplyApart: WRAPPED_VALUE });
@@ -194,16 +195,17 @@ describe('Masthead on the wrapped route', () => {
       // The headline is the borrow converted as without a position. The wrapped value does not
       // net against it.
       expect(headline()).toHaveTextContent(
-        formatValueInDollars(
+        Format.usd(
+          getValueInDollars(baseAsset.price * 1_000_000_000n, baseAsset),
           baseAsset.decimals + PRICE_PRECISION,
-          getValueInDollars(baseAsset.price * 1_000_000_000n, baseAsset)
+          { roundUp: true }
         )
       );
       expect(headline()).toHaveTextContent(borrowDollars);
       expect(
-        formatValueInDollars(
-          baseAsset.decimals,
-          getWrappedPositionValueInDollars(WRAPPED_VALUE, baseAsset.baseAssetPriceInDollars, baseAsset.symbol)
+        Format.usd(
+          getWrappedPositionValueInDollars(WRAPPED_VALUE, baseAsset.baseAssetPriceInDollars, baseAsset.symbol),
+          baseAsset.decimals
         )
       ).toBe(wrappedDollars);
       expect(screen.getByText(`Plus ${wrappedDollars} supplied through the wrapper`)).toBeInTheDocument();

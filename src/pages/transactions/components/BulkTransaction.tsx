@@ -1,6 +1,6 @@
 import { GraphStem } from '@components/Icons/GraphStem';
 import { assetIconForAssetSymbol } from '@helpers/assets';
-import { formatUnitsWithTruncation } from '@helpers/numbers';
+import * as Format from '@helpers/format';
 import { getBlockExplorerUrlForTransactionHistory } from '@helpers/urls';
 import {
   getInitiatedByDescriptor,
@@ -81,7 +81,7 @@ const BulkTransaction = ({
                   <div className="bulk-transactions__actions__title">
                     <p className="L4 meta text-color--1">
                       {convertTransactionTypeToPassiveVerb(actionType)}{' '}
-                      {amount && formatUnitsWithTruncation({ amount })} {token.symbol}
+                      {amount && Format.decimalAmount(amount)} {token.symbol}
                     </p>
                     {action.actionType === 'Refund' && <p className="meta L4 text-color--2">Liquidation refund</p>}
                   </div>

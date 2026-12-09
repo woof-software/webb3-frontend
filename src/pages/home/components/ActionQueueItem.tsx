@@ -14,17 +14,14 @@ import {
   validateAllowanceForAction,
 } from '@helpers/actions';
 import { assetIconForAssetSymbol } from '@helpers/assets';
+import * as Format from '@helpers/format';
 import { noop } from '@helpers/functions';
 import {
   MAX_UINT256,
   PRICE_PRECISION,
-  formatValue,
   shouldShowValueInBaseAsset,
-  formatValueInDollars,
   getValueInDollars,
   getValueInBaseAsset,
-  formatValueInCurrency,
-  formatTokenBalance,
 } from '@helpers/numbers';
 import { ActionType, Action, BaseAssetWithAccountState, TokenWithAccountState, Currency, Transaction } from '@types';
 
@@ -79,7 +76,7 @@ const ActionQueueItem = ({ state }: ActionQueueItemProps) => {
   const sanitizedAmount =
     fullExitCash ?? sanitizedAmountForAction(baseAsset, collateralAssets, actions.slice(0, actionIndex), action);
   const isAmountUnknown = isWrappedFullExit && fullExitCash === undefined;
-  const amount = formatValue(asset.decimals, sanitizedAmount);
+  const amount = Format.amount(sanitizedAmount, asset.decimals);
   const earlierActions = actions.slice(0, actionIndex);
   const actionValid = validateAddingAction(baseAsset, collateralAssets, earlierActions, action, actionRules);
   const allowanceValid = validateAllowanceForAction(baseAsset, collateralAssets, earlierActions, action, actionRules);
@@ -94,19 +91,14 @@ const ActionQueueItem = ({ state }: ActionQueueItemProps) => {
   if (isAmountUnknown) {
     currencyValue = null;
   } else if (actionType === ActionType.ClaimRewards) {
-    currencyValue = formatTokenBalance(
-      asset.decimals + PRICE_PRECISION,
-      sanitizedAmount * asset.price,
-      true,
-      Currency.USD
-    );
+    currencyValue = Format.usd(sanitizedAmount * asset.price, asset.decimals + PRICE_PRECISION);
   } else if (baseAssetDenominated) {
     // for collateral value in base asset we need to consider the asset price when doing the conversion to USDC
     const valueToUse = getValueInBaseAsset(sanitizedAmount * asset.price, baseAsset);
-    currencyValue = formatValueInCurrency(asset.decimals + PRICE_PRECISION, valueToUse, currency);
+    currencyValue = Format.inCurrency(valueToUse, asset.decimals + PRICE_PRECISION, currency);
   } else {
     const valueToUse = getValueInDollars(sanitizedAmount * asset.price, baseAsset);
-    currencyValue = formatValueInDollars(asset.decimals + PRICE_PRECISION, valueToUse);
+    currencyValue = Format.usd(valueToUse, asset.decimals + PRICE_PRECISION);
   }
 
   const [modifier, onClick, onDeleteClick] =

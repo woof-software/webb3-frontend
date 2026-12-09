@@ -64,6 +64,6 @@ describe('Bulk Transaction', () => {
     expect(container.getElementsByClassName('asset--LINK').length).toBe(1);
     expect(container.getElementsByClassName('svg--seize').length).toBe(1);
     expect(screen.getByText('Seized LINK')).toBeInTheDocument();
-    expect(screen.getByText('Repaid 1,028,361.3153 USDC')).toBeInTheDocument();
+    expect(screen.getByText('Repaid 1,028,361.31 USDC')).toBeInTheDocument();
   });
 });

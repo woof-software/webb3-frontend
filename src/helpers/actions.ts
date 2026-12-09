@@ -1,6 +1,7 @@
 import { Action, ActionType, BaseAssetWithAccountState, PendingAction, Token, TokenWithAccountState } from '@types';
 
-import { MAX_UINT256, getCapacity, getCollateralValue, takePercentage, BORROW_MAX_SCALE, formatValue } from './numbers';
+import * as Format from './format';
+import { MAX_UINT256, getCapacity, getCollateralValue, takePercentage, BORROW_MAX_SCALE } from './numbers';
 import { isStETH } from './steth';
 import { isWrappedActionEntry } from './wrappedActions';
 
@@ -334,7 +335,7 @@ export function validateAddingAction(
       if (amountExceedsBorrowCapacity) {
         return [false, 'Amount Exceeds Borrow Capacity'];
       } else if (lessThanMinBorrow) {
-        const minBorrowAmount = formatValue(baseAssetPre.decimals, baseAssetPre.minBorrow);
+        const minBorrowAmount = Format.amount(baseAssetPre.minBorrow, baseAssetPre.decimals, { roundUp: true });
         return [false, `Minimum Borrow of ${minBorrowAmount} ${baseAssetPre.symbol}`];
       } else if (notEnoughLiquidity) {
         return [false, 'Not Enough Market Liquidity'];

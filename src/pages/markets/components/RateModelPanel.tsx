@@ -1,7 +1,8 @@
 import { useState } from 'react';
 
 import PanelWithHeader from '@components/PanelWithHeader';
-import { BASE_FACTOR, formatRateFactor } from '@helpers/numbers';
+import * as Format from '@helpers/format';
+import { BASE_FACTOR } from '@helpers/numbers';
 import { StateType } from '@types';
 
 import InterestRateModel, { HoveredRate } from './InterestRateModel';
@@ -105,8 +106,8 @@ const RateModelPanelView = ({ borrowRates, supplyRates, borrowAPR, supplyAPR, ut
     />
   );
 
-  const shownBorrowAPR = formatRateFactor(hoveredRate ? borrowRates[hoveredRate.utilization][1] : borrowAPR);
-  const shownSupplyAPR = formatRateFactor(hoveredRate ? supplyRates[hoveredRate.utilization][1] : supplyAPR);
+  const shownBorrowAPR = Format.rate(hoveredRate ? borrowRates[hoveredRate.utilization][1] : borrowAPR);
+  const shownSupplyAPR = Format.rate(hoveredRate ? supplyRates[hoveredRate.utilization][1] : supplyAPR);
 
   return (
     <PanelWithHeader header="Interest Rate Model" className="grid-column--6">

@@ -1,6 +1,7 @@
-import { formatUnits } from '@helpers/numbers';
+import * as Format from '@helpers/format';
+import { FACTOR_PRECISION, PRICE_PRECISION, toBigInt } from '@helpers/numbers';
 import { getV2MarketsUrl } from '@helpers/urls';
-import { CToken, StateType, MarketState, CTokenWithMarketState, Currency } from '@types';
+import { CToken, StateType, MarketState, CTokenWithMarketState } from '@types';
 
 const CDAI_ADDRESS = '0x5d3a536e4d6dbd6114cc1ead35777bab948e3643';
 const CSAI_ADDRESS = '0xf5dce57282a584d2746faf1593d3121fcac444dc';
@@ -42,20 +43,20 @@ export const getV2State = async (): Promise<MarketState> => {
       const [name, symbol] = nameAndSymbolForCToken(cToken);
       const borrowAPR = getDisplayRate(getAPRFromAPY(Number(borrow_rate)));
       const borrowRewardsAPR = getDisplayRate(getAPRFromAPY(Number(comp_borrow_apy) / 100));
-      const collateralFactor = getDisplayRate(Number(collateral_factor));
+      const collateralFactor = Format.factor(toBigInt(Number(collateral_factor), FACTOR_PRECISION));
       const reserveFactor = getDisplayRate(Number(reserve_factor));
       const supplyAPR = getDisplayRate(getAPRFromAPY(Number(supply_rate)));
       const supplyRewardsAPR = getDisplayRate(getAPRFromAPY(Number(comp_supply_apy) / 100));
       const unformatted_price = Number(underlying_price);
-      const price = formatUnits(unformatted_price, Currency.USD);
+      const price = Format.price(toBigInt(unformatted_price, PRICE_PRECISION));
 
-      const formattedReserves = formatUnits(Number(reserves) * unformatted_price, Currency.USD);
+      const formattedReserves = getDisplayUsd(Number(reserves) * unformatted_price);
       const unformattedBorrowCap = Number(borrow_cap) * unformatted_price;
       const unformattedTotalBorrow = Number(total_borrows) * unformatted_price;
       const unformattedTotalSupply = Number(total_supply) * Number(exchange_rate) * unformatted_price;
-      const borrowCap = formatUnits(unformattedBorrowCap, Currency.USD);
-      const totalBorrow = formatUnits(unformattedTotalBorrow, Currency.USD);
-      const totalSupply = formatUnits(unformattedTotalSupply, Currency.USD);
+      const borrowCap = unformattedBorrowCap === 0 ? 'No Limit' : getDisplayUsd(unformattedBorrowCap);
+      const totalBorrow = getDisplayUsd(unformattedTotalBorrow);
+      const totalSupply = getDisplayUsd(unformattedTotalSupply);
 
       const interestRateModel = getFormula(cToken.symbol === 'cWBTC2' ? 'WBTC2' : symbol);
 
@@ -63,12 +64,12 @@ export const getV2State = async (): Promise<MarketState> => {
 
       const rates: [bigint, number, number][] = utilizationIntervals.map((u) => {
         const [borrowAPY, supplyAPY] = getRatesForUtilization(interestRateModel, u);
-        return [BigInt(Math.round(u * 1e18)), borrowAPY, supplyAPY];
+        return [toBigInt(u, FACTOR_PRECISION), borrowAPY, supplyAPY];
       });
 
       const borrowRates: [bigint, number][] = rates.map(([utilization, borrowAPY]) => [utilization, borrowAPY]);
       const supplyRates: [bigint, number][] = rates.map(([utilization, , supplyAPY]) => [utilization, supplyAPY]);
-      const utilization = BigInt(Math.round((unformattedTotalBorrow / unformattedTotalSupply) * 1e18));
+      const utilization = toBigInt(unformattedTotalBorrow / unformattedTotalSupply, FACTOR_PRECISION);
 
       return {
         borrowAPR,
@@ -103,8 +104,8 @@ export const getV2State = async (): Promise<MarketState> => {
       StateType.Hydrated,
       {
         cTokens,
-        totalBorrow: formatUnits(totalBorrow, Currency.USD),
-        totalSupply: formatUnits(totalSupply, Currency.USD),
+        totalBorrow: getDisplayUsd(totalBorrow),
+        totalSupply: getDisplayUsd(totalSupply),
         marketHistory: [],
         type: 'V2ProtocolState',
       },
@@ -323,10 +324,11 @@ function getRatesForUtilization(rateModel: InterestRateFormula, utilization: num
 }
 
 function getDisplayRate(rate: number): string {
-  return `${(rate * 100).toLocaleString('en-US', {
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 2,
-  })}%`;
+  return Format.rate(toBigInt(rate, FACTOR_PRECISION));
+}
+
+function getDisplayUsd(value: number): string {
+  return Format.usd(toBigInt(value, PRICE_PRECISION), PRICE_PRECISION);
 }
 
 function getAPRFromAPY(rate: number): number {

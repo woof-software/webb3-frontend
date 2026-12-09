@@ -152,7 +152,7 @@ describe('Zero Supply Balance', () => {
 
     render(hydratedMasthead({ baseAssetToUse: mockBase, actions: [[ActionType.Supply, mockBase, 5000000n]] }));
 
-    const supplyButton = screen.getByRole('button', { name: 'Supply 5.0000 USDC' });
+    const supplyButton = screen.getByRole('button', { name: 'Supply 5 USDC' });
     const borrowButton = screen.queryByRole('button', { name: 'Borrow USDC' });
     expect(supplyButton).toBeEnabled();
     expect(borrowButton).toBeNull();
@@ -190,7 +190,7 @@ describe('Zero Supply Balance', () => {
     render(hydratedMasthead({ baseAssetToUse: mockBase, actions: [[ActionType.Borrow, mockBase, 5000000n]] }));
 
     const supplyButton = screen.queryByRole('button', { name: 'Supply USDC' });
-    const borrowButton = screen.getByRole('button', { name: 'Borrow 5.0000 USDC' });
+    const borrowButton = screen.getByRole('button', { name: 'Borrow 5 USDC' });
     expect(supplyButton).toBeNull();
     expect(borrowButton).toBeEnabled();
 
@@ -259,7 +259,7 @@ describe('Has Earn Balance', () => {
 
     render(hydratedMasthead({ baseAssetToUse: mockBase, actions: [[ActionType.Supply, mockBase, 10000000n]] }));
 
-    const supplyButton = screen.getByRole('button', { name: 'Supply 10.0000 USDC' });
+    const supplyButton = screen.getByRole('button', { name: 'Supply 10 USDC' });
     const withdrawButton = screen.queryByRole('button', { name: 'Withdraw USDC' });
     expect(supplyButton).toBeEnabled();
     expect(withdrawButton).toBeNull();
@@ -297,7 +297,7 @@ describe('Has Earn Balance', () => {
     render(hydratedMasthead({ baseAssetToUse: mockBase, actions: [[ActionType.Withdraw, mockBase, 2500000n]] }));
 
     const supplyButton = screen.queryByRole('button', { name: 'Supply USDC' });
-    const withdrawButton = screen.getByRole('button', { name: 'Withdraw 2.5000 USDC' });
+    const withdrawButton = screen.getByRole('button', { name: 'Withdraw 2.5 USDC' });
     expect(supplyButton).toBeNull();
     expect(withdrawButton).toBeEnabled();
 
@@ -328,7 +328,7 @@ describe('Has Earn Balance', () => {
       })
     );
 
-    const withdrawButton = screen.getByRole('button', { name: 'Withdraw 1.0000 USDC' });
+    const withdrawButton = screen.getByRole('button', { name: 'Withdraw 1 USDC' });
     const borrowButton = screen.getByRole('button', { name: 'Borrow USDC' });
     expect(withdrawButton).toBeEnabled();
     expect(borrowButton).toBeEnabled();
@@ -361,7 +361,7 @@ describe('Has Earn Balance', () => {
       })
     );
 
-    const withdrawButton = screen.getByRole('button', { name: 'Withdraw 1.0000 USDC' });
+    const withdrawButton = screen.getByRole('button', { name: 'Withdraw 1 USDC' });
     const borrowButton = screen.getByRole('button', { name: 'Borrow USDC' });
     expect(withdrawButton).toBeEnabled();
     expect(borrowButton).toBeDisabled();
@@ -394,7 +394,7 @@ describe('Has Earn Balance', () => {
       })
     );
 
-    const withdrawButton = screen.getByRole('button', { name: 'Withdraw 1.0000 USDC' });
+    const withdrawButton = screen.getByRole('button', { name: 'Withdraw 1 USDC' });
     const borrowButton = screen.getByRole('button', { name: 'Borrow USDC' });
     expect(withdrawButton).toBeDisabled();
     expect(borrowButton).toBeEnabled();
@@ -429,8 +429,8 @@ describe('Has Earn Balance', () => {
       })
     );
 
-    const withdrawButton = screen.getByRole('button', { name: 'Withdraw 1.0000 USDC' });
-    const borrowButton = screen.getByRole('button', { name: 'Borrow 5.0000 USDC' });
+    const withdrawButton = screen.getByRole('button', { name: 'Withdraw 1 USDC' });
+    const borrowButton = screen.getByRole('button', { name: 'Borrow 5 USDC' });
     expect(withdrawButton).toBeEnabled();
     expect(borrowButton).toBeEnabled();
 
@@ -530,7 +530,7 @@ describe('Has Borrow Balance', () => {
 
     render(hydratedMasthead({ baseAssetToUse: mockBase, actions: [[ActionType.Borrow, mockBase, 10000000n]] }));
 
-    const borrowButton = screen.getByRole('button', { name: 'Borrow 10.0000 USDC' });
+    const borrowButton = screen.getByRole('button', { name: 'Borrow 10 USDC' });
     const repayButton = screen.queryByRole('button', { name: 'Repay USDC' });
     expect(borrowButton).toBeEnabled();
     expect(repayButton).toBeNull();
@@ -566,7 +566,7 @@ describe('Has Borrow Balance', () => {
     render(hydratedMasthead({ baseAssetToUse: mockBase, actions: [[ActionType.Repay, mockBase, 500000n]] }));
 
     const borrowButton = screen.queryByRole('button', { name: 'Borrow USDC' });
-    const repayButton = screen.getByRole('button', { name: 'Repay 0.5000 USDC' });
+    const repayButton = screen.getByRole('button', { name: 'Repay 0.5 USDC' });
     expect(borrowButton).toBeNull();
     expect(repayButton).toBeEnabled();
 
@@ -597,7 +597,7 @@ describe('Has Borrow Balance', () => {
     );
 
     const supplyButton = screen.getByRole('button', { name: 'Supply USDC' });
-    const repayButton = screen.getByRole('button', { name: 'Repay 1.0000 USDC' });
+    const repayButton = screen.getByRole('button', { name: 'Repay 1 USDC' });
     expect(supplyButton).toBeEnabled();
     expect(repayButton).toBeEnabled();
 
@@ -630,7 +630,7 @@ describe('Has Borrow Balance', () => {
     );
 
     const supplyButton = screen.getByRole('button', { name: 'Supply USDC' });
-    const repayButton = screen.getByRole('button', { name: 'Repay 1.0000 USDC' });
+    const repayButton = screen.getByRole('button', { name: 'Repay 1 USDC' });
     expect(supplyButton).toBeDisabled();
     expect(repayButton).toBeEnabled();
 
@@ -662,7 +662,7 @@ describe('Has Borrow Balance', () => {
     );
 
     const supplyButton = screen.getByRole('button', { name: 'Supply USDC' });
-    const repayButton = screen.getByRole('button', { name: 'Repay 1.0000 USDC' });
+    const repayButton = screen.getByRole('button', { name: 'Repay 1 USDC' });
     expect(supplyButton).toBeEnabled();
     expect(repayButton).toBeDisabled();
 
@@ -695,8 +695,8 @@ describe('Has Borrow Balance', () => {
       })
     );
 
-    const supplyButton = screen.getByRole('button', { name: 'Supply 1.0000 USDC' });
-    const repayButton = screen.getByRole('button', { name: 'Repay 1.0000 USDC' });
+    const supplyButton = screen.getByRole('button', { name: 'Supply 1 USDC' });
+    const repayButton = screen.getByRole('button', { name: 'Repay 1 USDC' });
     expect(supplyButton).toBeEnabled();
     expect(repayButton).toBeEnabled();
 

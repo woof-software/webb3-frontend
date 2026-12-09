@@ -64,7 +64,7 @@ test.describe('wallet requests and events', { tag: ['@AC6'] }, () => {
     expect(await usdcAllowance(fork, account)).toBe(0n);
     // The app stays connected, and keeps the supply as a queued action to submit or edit.
     await expect(headerAccount(page, account)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Supply 100.0000 USDC' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Supply 100 USDC' })).toBeVisible();
     expect(await sends(wallet)).toHaveLength(1);
   });
 

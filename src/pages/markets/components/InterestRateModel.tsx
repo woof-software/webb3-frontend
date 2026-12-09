@@ -1,11 +1,11 @@
 import { MouseEventHandler, MouseEvent, useState, useEffect } from 'react';
 
-import { FACTOR_PRECISION, formatRateFactor } from '@helpers/numbers';
+import * as Format from '@helpers/format';
+import { FACTOR_PRECISION, toBigInt } from '@helpers/numbers';
 import { StateType } from '@types';
 
 import {
   ActiveLineType,
-  formatPercentage,
   generateLinePoints,
   generateLoadingLinePoints,
   getActiveLineAndCircle,
@@ -133,12 +133,12 @@ const InterestRateModel = ({ state }: InterestRateModelProps) => {
     let borrowAPR;
 
     if (isMouseOnChart) {
-      borrowAPR = formatPercentage(hypotheticalBorrowAPR);
+      borrowAPR = Format.rate(toBigInt(hypotheticalBorrowAPR / 100, FACTOR_PRECISION));
     } else {
       if (typeof state[1].borrowAPR === 'string') {
         borrowAPR = state[1].borrowAPR;
       } else {
-        borrowAPR = formatRateFactor(state[1].borrowAPR);
+        borrowAPR = Format.rate(state[1].borrowAPR);
       }
     }
 
@@ -158,25 +158,19 @@ const InterestRateModel = ({ state }: InterestRateModelProps) => {
       currentUtilizationSupplyPoints[currentUtilizationSupplyPoints.length - 1];
     let supplyAPR;
     if (isMouseOnChart) {
-      supplyAPR = formatPercentage(hypotheticalSupplyAPR);
+      supplyAPR = Format.rate(toBigInt(hypotheticalSupplyAPR / 100, FACTOR_PRECISION));
     } else {
       if (typeof state[1].supplyAPR === 'string') {
         supplyAPR = state[1].supplyAPR;
       } else {
-        supplyAPR = formatRateFactor(state[1].supplyAPR);
+        supplyAPR = Format.rate(state[1].supplyAPR);
       }
     }
 
     const utilizationY = minX + 24;
     const utilizationX = borrowCircleX; // make the utilization circle move in sync with borrow and supply rates
 
-    // If the user isn't currently hovering on chart then show the util as a percentage.
-    let utilizationToDisplay;
-    if (!isMouseOnChart) {
-      utilizationToDisplay = actualUtilizationPercentage * 100;
-    } else {
-      utilizationToDisplay = Number(borrowUtilization / 10n ** BigInt(Math.max(FACTOR_PRECISION, 2) - 2));
-    }
+    const formattedUtilization = Format.rate(isMouseOnChart ? borrowUtilization : state[1].utilization);
     return (
       <div className="interest-rate-model">
         {state[1].graphConfig.isV2Graph ? (
@@ -195,7 +189,7 @@ const InterestRateModel = ({ state }: InterestRateModelProps) => {
 
             <div className="interest-rate-model__keys interest-rate-model__keys--percentages">
               <label className="interest-rate-model__keys__item interest-rate-model__keys__item--utilization">
-                {formatPercentage(utilizationToDisplay)}
+                {formattedUtilization}
               </label>
               <label className="interest-rate-model__keys__item interest-rate-model__keys__item--borrow">
                 {borrowAPR}
@@ -266,7 +260,7 @@ const InterestRateModel = ({ state }: InterestRateModelProps) => {
             })}
 
             {!state[1].graphConfig.isV2Graph ? (
-              <>{getBottomLabels(graphConfig, borrowCircleX, utilizationToDisplay)}</>
+              <>{getBottomLabels(graphConfig, borrowCircleX, formattedUtilization)}</>
             ) : (
               <></>
             )}

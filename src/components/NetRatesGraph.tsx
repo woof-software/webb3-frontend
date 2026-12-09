@@ -1,5 +1,5 @@
 import Tooltip from '@components/Tooltip';
-import { formatRateFactor } from '@helpers/numbers';
+import * as Format from '@helpers/format';
 
 import { LineTexture } from './Icons/LineTexture';
 
@@ -38,7 +38,7 @@ const NetRatesGraph = (state: NetRatesGraphState) => {
           {netBorrowAPR >= 0n || borrowRewardsAPR === undefined ? (
             <div className='net-rates-graph__graph'>
               <div className='net-rates-graph__graph__row net-rates-graph__bar net-rates-graph__bar--borrow'>
-                {borrowRewardsAPR !== undefined && formatRateFactor(borrowRewardsAPR) !== '0.00%' && (
+                {borrowRewardsAPR > 0n && (
                   <div
                     className='net-rates-graph__reward net-rates-graph__reward--borrow'
                     style={{ width: (Number(borrowRewardsAPR) / Number(borrowAPR)) * 100 + '%' }}
@@ -49,9 +49,9 @@ const NetRatesGraph = (state: NetRatesGraphState) => {
               </div>
               <div className={'net-rates-graph__graph__container'}>
                 <p className='L3 meta text-color--1'>
-                  {formatRateFactor(borrowAPR)} <span className='L4 meta text-color--2'> Interest</span>
+                  {Format.rate(borrowAPR)} <span className='L4 meta text-color--2'> Interest</span>
                 </p>
-                {borrowRewardsAPR !== undefined && formatRateFactor(borrowRewardsAPR) !== '0.00%' && (
+                {borrowRewardsAPR > 0n && (
                   <div className='net-rates-graph__reward__asset'>
                     <Tooltip
                       width={226}
@@ -59,15 +59,15 @@ const NetRatesGraph = (state: NetRatesGraphState) => {
                       content={
                         <p className='net-rates-graph__tooltip-text'>
                           Boosted by Compound: Net Borrow APR equals the base interest rate
-                          ({formatRateFactor(borrowAPR)}) minus the COMP reward est. rate
-                          ({formatRateFactor(borrowRewardsAPR)}).
+                          ({Format.rate(borrowAPR)}) minus the COMP reward est. rate
+                          ({Format.rate(borrowRewardsAPR)}).
                         </p>
                       }
                     >
                       <span className={`asset asset--${rewardsAssetSymbol}`}></span>
                     </Tooltip>
                     <span>
-                      <span className='L3 meta text-color--1'>{formatRateFactor(borrowRewardsAPR)}</span>
+                      <span className='L3 meta text-color--1'>{Format.rate(borrowRewardsAPR)}</span>
                       <span className="net-rates-graph__boosted-label">{boostLabel}</span>
                     </span>
                   </div>
@@ -84,7 +84,7 @@ const NetRatesGraph = (state: NetRatesGraphState) => {
                   <LineTexture className='line-texture' fillColor='var(--data--warning)' />
                   <div className='net-rates-graph__reward__asset net-rates-graph__reward__asset--nested'>
                     <span className='L3 meta text-color--1'>
-                      {formatRateFactor(borrowAPR)} <span className='L4 meta text-color--warning'> Interest</span>
+                      {Format.rate(borrowAPR)} <span className='L4 meta text-color--warning'> Interest</span>
                     </span>
                   </div>
                 </div>
@@ -96,15 +96,15 @@ const NetRatesGraph = (state: NetRatesGraphState) => {
                   content={
                     <p className='net-rates-graph__tooltip-text'>
                       Boosted by Compound: Net Borrow APR equals the base interest rate
-                      ({formatRateFactor(borrowAPR)}) minus the COMP reward est. rate
-                      ({formatRateFactor(borrowRewardsAPR)}).
+                      ({Format.rate(borrowAPR)}) minus the COMP reward est. rate
+                      ({Format.rate(borrowRewardsAPR)}).
                     </p>
                   }
                 >
                   <span className={`asset asset--${rewardsAssetSymbol}`}></span>
                 </Tooltip>
                 <span>
-                  <span className='L3 meta text-color--1'>{formatRateFactor(borrowRewardsAPR)}</span>
+                  <span className='L3 meta text-color--1'>{Format.rate(borrowRewardsAPR)}</span>
                   <span className="net-rates-graph__boosted-label">{boostLabel}</span>
                 </span>
               </div>
@@ -127,7 +127,7 @@ const NetRatesGraph = (state: NetRatesGraphState) => {
             >
               <div className='net-rates-graph__bar net-rates-graph__bar--supply'></div>
               <p className='L3 meta text-color--1'>
-                {formatRateFactor(earnAPR)} <span className='L4 meta text-color--2'>Interest</span>
+                {Format.rate(earnAPR)} <span className='L4 meta text-color--2'>Interest</span>
               </p>
             </div>
 
@@ -143,15 +143,15 @@ const NetRatesGraph = (state: NetRatesGraphState) => {
                     yOffset={12}
                     content={
                       <p className='net-rates-graph__tooltip-text'>
-                        Boosted by Compound: Net Supply APR equals the base interest rate ({formatRateFactor(earnAPR)})
-                        plus the COMP reward est. rate ({formatRateFactor(earnRewardsAPR)}).
+                        Boosted by Compound: Net Supply APR equals the base interest rate ({Format.rate(earnAPR)})
+                        plus the COMP reward est. rate ({Format.rate(earnRewardsAPR)}).
                       </p>
                     }
                   >
                     <span className={`asset asset--${rewardsAssetSymbol}`}></span>
                   </Tooltip>
                   <span>
-                    <span className='L3 meta text-color--1'>{formatRateFactor(earnRewardsAPR)}</span>
+                    <span className='L3 meta text-color--1'>{Format.rate(earnRewardsAPR)}</span>
                     <span className="net-rates-graph__boosted-label">{boostLabel}</span>
                   </span>
                 </div>

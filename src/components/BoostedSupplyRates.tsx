@@ -1,7 +1,7 @@
 import { Lightning } from '@components/Icons/Lightning';
+import * as Format from '@helpers/format';
 import { INSTITUTIONAL_BOOST_END_DATE_LABEL } from '@helpers/institutionalRates';
 import { InstitutionalWhitelistStatus } from '@helpers/institutionalWhitelist';
-import { formatRateFactor } from '@helpers/numbers';
 import { INSTITUTIONAL_MARKET_URL, INSTITUTIONAL_REGISTER_URL } from '@helpers/urls';
 
 type BoostedSupplyRatesProps = {
@@ -106,12 +106,12 @@ const BoostedSupplyRates = ({
       </div>
       <div className="boosted-supply-rates__labels">
         <span className="L4 meta">
-          <span className="boosted-supply-rates__labels__value">{formatRateFactor(earnAPR)}</span>
+          <span className="boosted-supply-rates__labels__value">{Format.rate(earnAPR)}</span>
           <span className="text-color--2"> Base Interest</span>
         </span>
         <span className="L4 meta boosted-supply-rates__labels__container">
           <Lightning className="boosted-supply-rates__labels__icon" />
-          <span className="boosted-supply-rates__labels__value">{formatRateFactor(boostAPR)}</span>
+          <span className="boosted-supply-rates__labels__value">{Format.rate(boostAPR)}</span>
           <span className="text-color--2"> {boostLabel}</span>
         </span>
       </div>

@@ -7,8 +7,8 @@ import { getSelectedMarketContext } from '@contexts/SelectedMarketContext';
 import type { Web3 } from '@contexts/Web3Context';
 import { iconNameForChainId } from '@helpers/assets';
 import { ALLOWED_REWARDS_CHAIN_IDS } from '@helpers/constants';
+import * as Format from '@helpers/format';
 import { filterMap } from '@helpers/functions';
-import { formatTokenBalance } from '@helpers/numbers';
 import useOnClickOutside from '@hooks/useOnClickOutside';
 import { AccountRewardsState, ActionType, ChainInformation, StateType } from '@types';
 
@@ -17,6 +17,7 @@ import { useMerklRedirectModal } from '../pages/rewards/components/MerklRedirect
 import DetailSheet from './DetailSheet';
 import IconPair from './IconPair';
 import { CaretDown } from './Icons';
+import NumberWithMutedFraction from './NumberWithMutedFraction';
 import { SimpleLink } from './SimpleLink';
 
 export type RewardsButtonProps = {
@@ -79,14 +80,8 @@ const RewardsButton = ({ web3, mobile = false, onClaimClicked = () => undefined 
     if (rewardAsset === undefined) {
       return null;
     }
-    const [wholeNumberTotalRewards, fractionalTotalRewards] = `${formatTokenBalance(
-      rewardAsset.decimals,
-      totalRewards
-    )}`.split('.');
-    const [wholeNumberUnclaimed, fractionalUnclaimed] = `${formatTokenBalance(
-      rewardAsset.decimals,
-      totalUnclaimed
-    )}`.split('.');
+    const formattedTotalRewards = Format.amount(totalRewards, rewardAsset.decimals);
+    const formattedUnclaimed = Format.amount(totalUnclaimed, rewardAsset.decimals);
 
     const dropdownContent = (
       <>
@@ -94,8 +89,7 @@ const RewardsButton = ({ web3, mobile = false, onClaimClicked = () => undefined 
         <div className="rewards__network-row__content__icons-with-info rewards__network-row__content__icons-with-info--big">
           <div className={`asset asset--${rewardAsset.symbol}`}></div>
           <h3 className="heading heading--emphasized L3 text-color--1">
-            {wholeNumberTotalRewards}
-            <span className="text-color--2">{`.${fractionalTotalRewards}`}</span>
+            <NumberWithMutedFraction value={formattedTotalRewards} fractionClassName="text-color--2" />
           </h3>
         </div>
         {allRewards.map(([chainId, { chainInformation, rewardsStates }]) => (
@@ -162,8 +156,8 @@ const RewardsButton = ({ web3, mobile = false, onClaimClicked = () => undefined 
         <div className="header__wallet-menu__rewards" onClick={onClickDropdown}>
           <div className={`asset asset--${rewardAsset.symbol}`}></div>
           <div className="header__wallet-menu__rewards__info L1">
-            <label className="label text-color--1">{`${wholeNumberTotalRewards}.${fractionalTotalRewards}`}</label>
-            <label className="label label--secondary text-color--2">{`${wholeNumberUnclaimed}.${fractionalUnclaimed} Unclaimed`}</label>
+            <label className="label text-color--1">{formattedTotalRewards}</label>
+            <label className="label label--secondary text-color--2">{`${formattedUnclaimed} Unclaimed`}</label>
           </div>
           <DetailSheet active={dropdownActive} className="header__wallet-menu__claim">
             {dropdownContent}
@@ -177,7 +171,7 @@ const RewardsButton = ({ web3, mobile = false, onClaimClicked = () => undefined 
         <div className="dropdown">
           <div className={`button button--rewards rewards`} onClick={onClickDropdown}>
             <span className={`asset asset--${rewardAsset.symbol} rewards__icon`} />
-            <label className="label text-color--1">{`${wholeNumberTotalRewards}.${fractionalTotalRewards}`}</label>
+            <label className="label text-color--1">{formattedTotalRewards}</label>
           </div>
           {dropdownActive && <div className={`dropdown__content rewards__dropdown`}>{dropdownContent} </div>}
         </div>
@@ -211,15 +205,13 @@ const RewardsNetworkRow = ({
   if (rewardsStates[0] == null) return null;
 
   const { walletBalance, rewardAsset } = rewardsStates[0];
-  const balance = formatTokenBalance(rewardAsset.decimals, walletBalance);
-  const [wholeNumberWalletBalance, fractionalWalletBalance] = `${balance}`.split('.');
+  const balance = Format.amount(walletBalance, rewardAsset.decimals);
 
   const unclaimedBalances = filterMap<AccountRewardsState, AccountRewardsState>(rewardsStates, (rewardState) =>
     rewardState.amountOwed > 0n ? rewardState : undefined
   );
   const totalUnclaimed = rewardsStates.reduce((accum, { amountOwed }) => accum + amountOwed, 0n);
-  const formattedUnclaimed = formatTokenBalance(rewardAsset.decimals, totalUnclaimed);
-  const [wholeNumberUnclaimed, fractionalUnclaimed] = `${formattedUnclaimed}`.split('.');
+  const formattedUnclaimed = Format.amount(totalUnclaimed, rewardAsset.decimals);
 
   const buttonText =
     unclaimedBalances.length > 1
@@ -279,8 +271,7 @@ const RewardsNetworkRow = ({
           <div className="rewards__network-row__content">
             <label className="label L2 text-color--2">Wallet Balance</label>
             <label className="label L2 text-color--1">
-              {wholeNumberWalletBalance}
-              <span className="text-color--2">{`.${fractionalWalletBalance}`}</span>
+              <NumberWithMutedFraction value={balance} fractionClassName="text-color--2" />
             </label>
           </div>
           {filteredUnclaimedBalances.length > 0 && (
@@ -288,13 +279,11 @@ const RewardsNetworkRow = ({
               <div className="rewards__network-row__content">
                 <label className="label L2 text-color--2">Unclaimed Balances</label>
                 <label className="label L2 text-color--1">
-                  {wholeNumberUnclaimed}
-                  <span className="text-color--2">{`.${fractionalUnclaimed}`}</span>
+                  <NumberWithMutedFraction value={formattedUnclaimed} fractionClassName="text-color--2" />
                 </label>
               </div>
               {filteredUnclaimedBalances.map((rewardState) => {
-                const amountOwed = formatTokenBalance(rewardState.rewardAsset.decimals, rewardState.amountOwed);
-                const [wholeNumberUnclaimed, fractionalUnclaimed] = `${amountOwed}`.split('.');
+                const amountOwed = Format.amount(rewardState.amountOwed, rewardState.rewardAsset.decimals);
                 return (
                   <div
                     className="rewards__network-row__content rewards__network-row__content--unclaimed"
@@ -308,8 +297,7 @@ const RewardsNetworkRow = ({
                       <label className="label L1 text-color--1">{rewardState.baseAsset.symbol}</label>
                     </div>
                     <label className="label L2 text-color--1">
-                      {wholeNumberUnclaimed}
-                      <span className="text-color--2">{`.${fractionalUnclaimed}`}</span>
+                      <NumberWithMutedFraction value={amountOwed} fractionClassName="text-color--2" />
                     </label>
                   </div>
                 );

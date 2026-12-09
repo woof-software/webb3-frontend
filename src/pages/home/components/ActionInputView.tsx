@@ -12,8 +12,9 @@ import {
   validateAddingAction,
 } from '@helpers/actions';
 import { assetIconForAssetSymbol } from '@helpers/assets';
+import * as Format from '@helpers/format';
 import { noop } from '@helpers/functions';
-import { BASE_FACTOR, BORROW_MAX_SCALE, formatValue, MAX_UINT256, takePercentage } from '@helpers/numbers';
+import { BASE_FACTOR, BORROW_MAX_SCALE, MAX_UINT256, takePercentage } from '@helpers/numbers';
 import { isStETH } from '@helpers/steth';
 import {
   Action,
@@ -272,7 +273,7 @@ function getContent(
       title = `Borrow ${baseAsset.symbol}`;
       modifier = 'borrow';
       const availableAmountRaw = takePercentage(baseAsset.borrowCapacity - borrowBalance, BORROW_MAX_SCALE);
-      availableAmount = formatValue(baseAsset.decimals, availableAmountRaw);
+      availableAmount = Format.amount(availableAmountRaw, baseAsset.decimals);
 
       if (maybeBigIntInputValue !== undefined && maybeBigIntInputValue > 0n) {
         ({ modifier, titleAdditionalContent, confirmButtonDisabled } = _validateAmount(maybeBigIntInputValue));
@@ -298,7 +299,7 @@ function getContent(
       title = `Supply ${baseAsset.symbol}`;
       modifier = 'supply';
       const availableAmountRaw = baseAsset.walletBalance;
-      availableAmount = formatValue(baseAsset.decimals, availableAmountRaw);
+      availableAmount = Format.amount(availableAmountRaw, baseAsset.decimals);
 
       if (maybeBigIntInputValue !== undefined && maybeBigIntInputValue > 0n) {
         ({ modifier, titleAdditionalContent, confirmButtonDisabled } = _validateAmount(maybeBigIntInputValue));
@@ -347,7 +348,7 @@ function getContent(
       title = `Repay ${baseAsset.symbol}`;
       modifier = 'repay';
       const availableAmountRaw = borrowBalance > baseAsset.walletBalance ? baseAsset.walletBalance : borrowBalance;
-      availableAmount = formatValue(baseAsset.decimals, availableAmountRaw);
+      availableAmount = Format.amount(availableAmountRaw, baseAsset.decimals);
 
       if (maybeBigIntInputValue !== undefined && maybeBigIntInputValue > 0n) {
         ({ modifier, titleAdditionalContent, confirmButtonDisabled } = _validateAmount(maybeBigIntInputValue));
@@ -386,7 +387,7 @@ function getContent(
 
       title = `Supply ${collateralAsset.symbol}`;
       modifier = 'supply';
-      availableAmount = formatValue(collateralAsset.decimals, collateralAsset.walletBalance);
+      availableAmount = Format.amount(collateralAsset.walletBalance, collateralAsset.decimals);
 
       if (isStETH(pendingAction[1].symbol) && unwrappedCollateralAsset) {
         actionHintString =
@@ -429,12 +430,12 @@ function getContent(
 
       title = `Withdraw ${baseAsset.symbol}`;
       modifier = 'withdraw';
-      availableAmount = formatValue(baseAsset.decimals, earnBalance);
+      availableAmount = Format.amount(earnBalance, baseAsset.decimals);
       // On the wrapped route, part of the balance can be a direct Comet supply, which Withdraw takes
       // first. While withdrawals are closed the form says so instead.
       const directSupply = actionRules?.wrappedBase?.directSupply ?? 0n;
       if (directSupply > 0n && actionRules?.wrappedBase?.withdrawBlockedReason === undefined) {
-        actionHintString = directSupplyHelperText(formatValue(baseAsset.decimals, directSupply), baseAsset.symbol);
+        actionHintString = directSupplyHelperText(Format.amount(directSupply, baseAsset.decimals), baseAsset.symbol);
       }
 
       if (maybeBigIntInputValue !== undefined && maybeBigIntInputValue > 0n) {
@@ -465,7 +466,7 @@ function getContent(
 
       title = `Withdraw ${collateralAsset.symbol}`;
       modifier = 'withdraw';
-      availableAmount = formatValue(collateralAsset.decimals, collateralAsset.balance);
+      availableAmount = Format.amount(collateralAsset.balance, collateralAsset.decimals);
 
       if (maybeBigIntInputValue !== undefined && maybeBigIntInputValue > 0n) {
         ({ modifier, titleAdditionalContent, confirmButtonDisabled } = _validateAmount(maybeBigIntInputValue));
