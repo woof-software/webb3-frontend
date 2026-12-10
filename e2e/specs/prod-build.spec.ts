@@ -21,6 +21,7 @@ import {
   expect,
   headerAccount,
   headerConnect,
+  MISSING_ENDPOINT_ERROR,
   openApp,
   screeningOverlay,
   signingCalls,
@@ -51,7 +52,6 @@ test.describe('production build without a screening endpoint', { tag: ['@AC7'] }
     expect(build.resolved).toEqual({ mode: 'production', isProduction: true, DEV: false, PROD: true });
     expect(Object.keys(build.environment)).not.toContain('VITE_SCREENING_ENDPOINT');
     const javaScript = builtJavaScript(build.outDir);
-    expect(javaScript.includes('SCREENING_ENDPOINT_NOT_CONFIGURED'), 'the build has no screening endpoint').toBe(true);
     // Not a gate: whether the bundle keeps the bypass branch and its warning text depends on how Rollup folds
     // `SCREENING_DISABLED`, and a branch it keeps cannot run while the flag is false. The next test is the
     // gate: a connected wallet must fail closed.
@@ -79,6 +79,7 @@ test.describe('production build without a screening endpoint', { tag: ['@AC7'] }
     expect(await signingCalls(wallet)).toEqual([]);
     // The stub would have allowed the account, but the build has no endpoint, so it was never asked.
     expect(await wallet.screeningLog()).toEqual([]);
+    expect(consoleMessages.some((message) => message.includes(MISSING_ENDPOINT_ERROR))).toBe(true);
     expect(consoleMessages.filter((message) => message.includes(BYPASS_WARNING))).toEqual([]);
   });
 });
@@ -127,10 +128,6 @@ test.describe('production build with NODE_ENV=development', { tag: ['@AC7'] }, (
     expect(appOrigin).toBe(build.origin);
     expect(build.resolved).toEqual({ mode: 'production', isProduction: false, DEV: true, PROD: false });
     expect(Object.keys(build.environment)).not.toContain('VITE_SCREENING_ENDPOINT');
-    expect(
-      builtJavaScript(build.outDir).includes('SCREENING_ENDPOINT_NOT_CONFIGURED'),
-      'the build has no screening endpoint'
-    ).toBe(true);
   });
 
   test('cannot use the dev-only screening bypass', async ({ page, wallet, consoleMessages }) => {
@@ -147,6 +144,7 @@ test.describe('production build with NODE_ENV=development', { tag: ['@AC7'] }, (
     expect(await signingCalls(wallet)).toEqual([]);
     // The stub would have allowed the account, but the build has no endpoint, so it was never asked.
     expect(await wallet.screeningLog()).toEqual([]);
+    expect(consoleMessages.some((message) => message.includes(MISSING_ENDPOINT_ERROR))).toBe(true);
     expect(consoleMessages.filter((message) => message.includes(BYPASS_WARNING))).toEqual([]);
   });
 });

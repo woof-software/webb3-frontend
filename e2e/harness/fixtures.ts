@@ -281,6 +281,9 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 /** The bypass warning that `useAddressScreening` logs when the dev-only screening bypass runs. */
 export const BYPASS_WARNING = 'Address screening is disabled';
 
+/** The error that `screenAddress` throws, and `useAddressScreening` logs, when the build has no screening endpoint. */
+export const MISSING_ENDPOINT_ERROR = 'VITE_SCREENING_ENDPOINT is not an http(s) URL';
+
 /** Waits for a pending request of `method` that is not in `seen`. */
 export async function nextRequest(
   wallet: ControlClient,

@@ -18,9 +18,7 @@ export const UNICHAIN_URL = import.meta.env.VITE_UNICHAIN_URL;
 export const RONIN_URL = import.meta.env.VITE_RONIN_URL;
 
 
-const screeningEndpoint = import.meta.env.VITE_SCREENING_ENDPOINT || 'SCREENING_ENDPOINT_NOT_CONFIGURED';
-
-export const SCREENING_URL = screeningEndpoint;
+export const SCREENING_URL = import.meta.env.VITE_SCREENING_ENDPOINT;
 
 /** The values, read or computed from `import.meta`, that decide whether the dev server skips screening. */
 export type ScreeningBypassEnvironment = {
@@ -33,7 +31,7 @@ export type ScreeningBypassEnvironment = {
 };
 
 /**
- * Whether `useAddressScreening` skips the screening endpoint: only on the Vite dev server with DEV true
+ * Whether `useAddressScreening` skips screening: only on the Vite dev server with DEV true
  * and no endpoint configured. See `SCREENING_DISABLED`.
  */
 export function isScreeningBypassed({
@@ -50,7 +48,7 @@ export function isScreeningBypassed({
  * The screening worker gates on a CORS Origin allowlist that does not include the
  * dev server's origin, so on `yarn dev` every screen fails closed and the app gates
  * the connected wallet out of view. When this is true, `useAddressScreening` skips
- * the network call and treats the address as allowed.
+ * both the local sanctions list and the network call and treats every address as allowed.
  *
  * Three conditions, all required:
  *  - `import.meta.env.DEV` is true. Vite derives it from NODE_ENV, not from the mode,

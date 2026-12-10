@@ -1,13 +1,14 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { waitFor } from '@testing-library/react';
 
 import { screenAddress } from '@helpers/screening';
-import { useAddressScreening } from '@hooks/useAddressScreening';
+
+import { renderAddressScreening } from '../mocks/renderAddressScreening';
 
 jest.mock('@helpers/screening');
 // Stand in for the local dev server with no VITE_SCREENING_ENDPOINT configured.
 jest.mock('../../envVars', () => ({
   SCREENING_DISABLED: true,
-  SCREENING_URL: 'http://localhost/screen',
+  SCREENING_URL: undefined,
 }));
 
 const mockScreen = screenAddress as jest.MockedFunction<typeof screenAddress>;
@@ -26,19 +27,19 @@ afterEach(() => {
 
 describe('useAddressScreening with screening disabled (local dev)', () => {
   it('allows without calling the endpoint', async () => {
-    const { result } = renderHook(() => useAddressScreening(CLEAN));
+    const { result } = renderAddressScreening(CLEAN);
     await waitFor(() => expect(result.current).toBe('allowed'));
     expect(mockScreen).not.toHaveBeenCalled();
   });
 
-  it('still blocks a sanctioned address', async () => {
-    const { result } = renderHook(() => useAddressScreening(SANCTIONED));
-    await waitFor(() => expect(result.current).toBe('blocked'));
+  it('allows a sanctioned address too, skipping the local sanctions list', async () => {
+    const { result } = renderAddressScreening(SANCTIONED);
+    await waitFor(() => expect(result.current).toBe('allowed'));
     expect(mockScreen).not.toHaveBeenCalled();
   });
 
   it('still returns idle for undefined address', () => {
-    const { result } = renderHook(() => useAddressScreening(undefined));
+    const { result } = renderAddressScreening(undefined);
     expect(result.current).toBe('idle');
   });
 });

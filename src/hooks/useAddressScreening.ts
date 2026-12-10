@@ -1,64 +1,61 @@
-import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 import { isSanctioned } from '@helpers/sanctions';
 import { screenAddress } from '@helpers/screening';
 
-import { SCREENING_DISABLED } from '../../envVars';
+import { SCREENING_DISABLED, SCREENING_URL } from '../../envVars';
 
 export type ScreeningStatus = 'idle' | 'checking' | 'allowed' | 'blocked';
+
+async function screen(address: string, signal: AbortSignal): Promise<boolean> {
+  if (SCREENING_DISABLED) {
+    console.warn('Address screening is disabled on the local dev server (no VITE_SCREENING_ENDPOINT set).');
+    return true;
+  }
+
+  if (isSanctioned(address)) {
+    return false;
+  }
+
+  try {
+    return await screenAddress(address, signal);
+  } catch (error) {
+    if (!signal.aborted) {
+      console.error('Screening failed (fail-closed):', error);
+    }
+    throw error;
+  }
+}
 
 /**
  * Screens `address` fail-closed. Caller exposes the account only on 'allowed'.
  * `address` MUST be the raw (pre-gate) address to avoid a gating feedback loop.
  *
- * The one exception is the Vite dev server (DEV true, `import.meta.hot` defined), in any
- * mode, with no `VITE_SCREENING_ENDPOINT`. See `SCREENING_DISABLED` in envVars.ts.
+ * The order is: the local dev server bypass (see `SCREENING_DISABLED` in envVars.ts), which
+ * skips every check, then the local sanctions list, then the screening endpoint.
  */
 export function useAddressScreening(address: string | undefined): ScreeningStatus {
-  const [status, setStatus] = useState<ScreeningStatus>('idle');
-  const requestId = useRef(0);
+  const normalized = address?.toLowerCase();
 
-  useEffect(() => {
-    const id = ++requestId.current;
-    const isCurrent = () => id === requestId.current;
+  const query = useQuery({
+    queryKey: ['address-screening', normalized, SCREENING_URL],
+    queryFn: ({ signal }) => screen(normalized as string, signal),
+    enabled: !!normalized,
+    // Every connection screens anew: nothing is retried, kept or reused once the address is gone.
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
 
-    if (!address) {
-      setStatus('idle');
-      return;
-    }
-
-    setStatus('checking');
-
-    if (isSanctioned(address)) {
-      setStatus('blocked');
-      return;
-    }
-
-    // Vite dev server only (DEV true, `import.meta.hot` defined), and only when no
-    // endpoint is configured. See `SCREENING_DISABLED` in envVars.ts. A build can keep or
-    // drop this branch, but the flag is false in every build, because Vite replaces
-    // `import.meta.hot` with undefined there.
-    if (SCREENING_DISABLED) {
-      console.warn('Address screening is disabled on the local dev server (no VITE_SCREENING_ENDPOINT set).');
-      setStatus('allowed');
-      return;
-    }
-
-    (async () => {
-      try {
-        const allowed = await screenAddress(address);
-        if (isCurrent()) setStatus(allowed ? 'allowed' : 'blocked');
-      } catch (error) {
-        console.error('Screening failed (fail-closed):', error);
-        if (isCurrent()) setStatus('blocked');
-      }
-    })();
-
-    return () => {
-      // bump so any in-flight result for this address is ignored
-      requestId.current++;
-    };
-  }, [address]);
-
-  return status;
+  if (!normalized) {
+    return 'idle';
+  }
+  // A refetch must not show the previous result.
+  if (query.isPending || query.isFetching) {
+    return 'checking';
+  }
+  // A failed refetch keeps the previous data, so check the status too.
+  return query.isSuccess && query.data ? 'allowed' : 'blocked';
 }
