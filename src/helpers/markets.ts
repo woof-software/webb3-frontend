@@ -124,6 +124,12 @@ export const MARKETS: MarketData[] = [
       [2020, 'WETH', 'Wrapped Ether', roninWETHRoots],
       [2020, 'RON', 'Ronin', roninWRONRoots],
       [59144, 'ETH', 'Ether', lineaWETHRoots],
+      // TEMP
+      [1, 'USDC', 'USD Coin', {
+        comet: '0x9D0af01114062F0E8c86da287FbCFc1006781911',
+        bulker: '0xa397a8C2086C554B531c02E29f3291c9704B00c7',
+        rewards: '0x4B478E1bdcB6DDC217e577568240B77753Faad8a',
+      }, { slug: 'test-sp2-usdc' }],
     ] as [number, string, string, { [x: string]: string }, Pick<MarketData, 'slug' | 'institutional' | 'isNew' | 'boostEndDate'>?][]
   ).map(([chainId, baseAsset, baseAssetName, root, options]) => {
     const chain: ChainInformation = CHAINS[chainId];

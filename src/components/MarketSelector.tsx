@@ -169,7 +169,10 @@ const MarketOption = ({ isCurrentMarket, market, pathname, onClick, loading }: M
     <>
       <MarketNetworkIcon icon={market.iconPair[1]} />
       <div className="market-selector__option__info">
-        <span className="label text-color--1 L1">{market.baseAsset.symbol}</span>
+        {/* TEMP */}
+        <span className="label text-color--1 L1">
+          {market.slug === 'test-sp2-usdc' ? 'USDC (sp2-test)' : market.baseAsset.symbol}
+        </span>
         {loading && <span className="label label--secondary text-color--2">{APPROVE_IN_WALLET}</span>}
       </div>
       {market.isNew && <span className="new-badge label label--secondary">{NEW}</span>}
