@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter as Router, Routes, Route } from 'react-router';
 import { WagmiProvider } from 'wagmi';
 
+import ErrorBoundary from '@components/ErrorBoundary';
 import { Web3Provider } from '@contexts/Web3Context';
 import { SAFE_ALLOWED_DOMAINS } from '@helpers/safe';
 import { sentryRootOptions } from '@helpers/sentry';
@@ -30,36 +31,38 @@ const queryClient = new QueryClient();
 
 createRoot(document.getElementById('root') as HTMLElement, sentryRootOptions()).render(
   <React.StrictMode>
-    <Router basename={ipfsMatch ? ipfsMatch[0] : '/'}>
-      {/*
-        `reconnectOnMount` is off so that Web3Provider's own effect is the single
-        reconnect path. Wagmi's mount-time reconnect walks every connector and takes the
-        first that reports `isAuthorized()`, which ignores our allowlist and our rdns
-        conflict checks — it would silently restore a session we had just severed for
-        impersonation. Restoring through our path is equally silent: an authorized
-        injected provider returns accounts without a prompt, and the WalletConnect
-        connector reuses a live session rather than showing a QR.
-      */}
-      <WagmiProvider config={config} reconnectOnMount={false}>
-        <SafeProvider opts={{ allowedDomains: SAFE_ALLOWED_DOMAINS }}>
-          <QueryClientProvider client={queryClient}>
-            <Web3Provider>
-              <Routes>
-                <Route path="/" element={<App Component={Home} pageProps={{}} />} />
-                <Route path="/markets/:marketId" element={<App Component={Market} pageProps={{}} />} />
-                <Route path="/markets" element={<App Component={MarketOverview} pageProps={{}} />} />
-                <Route path="/extensions/:extensionId" element={<App Component={Extension} pageProps={{}} />} />
-                <Route path="/extensions" element={<App Component={ExtensionList} pageProps={{}} />} />
-                <Route path="/vote" element={<App Component={Vote} pageProps={{}} />} />
-                <Route path="/transactions" element={<App Component={TransactionHistory} pageProps={{}} />} />
-                <Route path="/rewards" element={<App Component={Rewards} pageProps={{}} />} />
-                {/* Standalone interstitial: no header, footer, or wallet chrome. */}
-                <Route path="/redirect" element={<Redirect />} />
-              </Routes>
-            </Web3Provider>
-          </QueryClientProvider>
-        </SafeProvider>
-      </WagmiProvider>
-    </Router>
+    <ErrorBoundary>
+      <Router basename={ipfsMatch ? ipfsMatch[0] : '/'}>
+        {/*
+          `reconnectOnMount` is off so that Web3Provider's own effect is the single
+          reconnect path. Wagmi's mount-time reconnect walks every connector and takes the
+          first that reports `isAuthorized()`, which ignores our allowlist and our rdns
+          conflict checks — it would silently restore a session we had just severed for
+          impersonation. Restoring through our path is equally silent: an authorized
+          injected provider returns accounts without a prompt, and the WalletConnect
+          connector reuses a live session rather than showing a QR.
+        */}
+        <WagmiProvider config={config} reconnectOnMount={false}>
+          <SafeProvider opts={{ allowedDomains: SAFE_ALLOWED_DOMAINS }}>
+            <QueryClientProvider client={queryClient}>
+              <Web3Provider>
+                <Routes>
+                  <Route path="/" element={<App Component={Home} pageProps={{}} />} />
+                  <Route path="/markets/:marketId" element={<App Component={Market} pageProps={{}} />} />
+                  <Route path="/markets" element={<App Component={MarketOverview} pageProps={{}} />} />
+                  <Route path="/extensions/:extensionId" element={<App Component={Extension} pageProps={{}} />} />
+                  <Route path="/extensions" element={<App Component={ExtensionList} pageProps={{}} />} />
+                  <Route path="/vote" element={<App Component={Vote} pageProps={{}} />} />
+                  <Route path="/transactions" element={<App Component={TransactionHistory} pageProps={{}} />} />
+                  <Route path="/rewards" element={<App Component={Rewards} pageProps={{}} />} />
+                  {/* Standalone interstitial: no header, footer, or wallet chrome. */}
+                  <Route path="/redirect" element={<Redirect />} />
+                </Routes>
+              </Web3Provider>
+            </QueryClientProvider>
+          </SafeProvider>
+        </WagmiProvider>
+      </Router>
+    </ErrorBoundary>
   </React.StrictMode>,
 );

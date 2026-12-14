@@ -45,6 +45,11 @@ function App({ Component, pageProps }: any) {
   initializeContext(selectedMarketState);
   const SelectedMarketContext = getSelectedMarketContext();
 
+  // TODO: delete after QA tests
+  if (new URLSearchParams(window.location.search).has('crash')) {
+    throw new Error('boundary test');
+  }
+
   const location = useLocation();
   const showReadOnlyMarket =
     selectedMarketState.readOnlyMarket !== undefined &&
