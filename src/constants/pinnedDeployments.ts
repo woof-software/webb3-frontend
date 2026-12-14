@@ -65,4 +65,17 @@ export const PINNED_DEPLOYMENTS: ReadonlyMap<string, Deployment> = new Map<strin
   ['2020:weth', { roots: roninWethRoots, symbol: 'WETH' }],
   ['2020:wron', { roots: roninWronRoots, symbol: 'RON' }],
   ['59144:weth', { roots: lineaWethRoots, symbol: 'ETH' }],
+  // TEMP
+  [
+    '1:test_sp2_usdc_market',
+    {
+      roots: {
+        comet: '0x9D0af01114062F0E8c86da287FbCFc1006781911',
+        bulker: '0xa397a8C2086C554B531c02E29f3291c9704B00c7',
+        rewards: '0x4B478E1bdcB6DDC217e577568240B77753Faad8a',
+      },
+      symbol: 'USDC',
+      slug: 'usdc-sp2',
+    },
+  ],
 ]);

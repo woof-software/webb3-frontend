@@ -199,7 +199,10 @@ const MarketOption = ({ isCurrentMarket, isError, market, pathname, onClick, loa
     <>
       <MarketNetworkIcon icon={market.iconPair[1]} className={`${isError ? 'icon-disabled' : ''}`} />
       <div className="market-selector__option__info">
-        <span className={`label text-color--1 L1 ${isError ? 'text-color--3' : ''}`}>{market.baseAsset.symbol}</span>
+        {/* TEMP */}
+        <span className={`label text-color--1 L1 ${isError ? 'text-color--3' : ''}`}>
+          {market.slug === 'usdc-sp2' ? 'USDC (sp2-test)' : market.baseAsset.symbol}
+        </span>
         {loading && <span className="label label--secondary text-color--2">{APPROVE_IN_WALLET}</span>}
       </div>
       {isError && (
